@@ -10,6 +10,7 @@ const repositorySchema = new mongoose.Schema({
   defaultBranch: { type: String, default: 'main' },
   isPrivate: { type: Boolean, default: false },
   enabled: { type: Boolean, default: true },
+  monitoringEnabled: { type: Boolean, default: true },
   lastSyncedAt: Date
 }, { timestamps: true });
 
