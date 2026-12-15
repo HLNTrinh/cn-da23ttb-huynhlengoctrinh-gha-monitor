@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { getAuthSession, logout as logoutRequest } from '../services/authApi.js';
 
 const AuthContext = createContext(null);
@@ -6,6 +6,13 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [error, setError] = useState('');
+
+  const refreshSession = useCallback(async () => {
+    const result = await getAuthSession();
+    setSession(result);
+    setError('');
+    return result;
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -20,7 +27,10 @@ export function AuthProvider({ children }) {
     setSession((current) => current ? { ...current, authenticated: false, user: null } : current);
   }
 
-  const value = useMemo(() => ({ session, error, signOut }), [session, error]);
+  const value = useMemo(
+    () => ({ session, error, signOut, refreshSession }),
+    [session, error, refreshSession]
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

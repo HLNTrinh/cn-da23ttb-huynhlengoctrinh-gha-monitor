@@ -87,6 +87,7 @@ export function createSessionCookie(user) {
     login: user.login,
     name: user.name,
     avatarUrl: user.avatarUrl,
+    role: user.role ?? 'viewer',
     expiresAt: Math.floor(Date.now() / 1000) + sessionLifetimeSeconds
   })).toString('base64url');
   const value = `${payload}.${sign(payload)}`;

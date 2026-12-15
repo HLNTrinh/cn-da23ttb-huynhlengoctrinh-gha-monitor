@@ -50,9 +50,20 @@ export function formatAction(action) {
   const actions = {
     LOGIN_ADMIN: 'Đăng nhập Quản trị',
     LOGIN_USER: 'Đăng nhập GitHub',
+    'admin.login': 'Đăng nhập Quản trị',
+    'admin.logout': 'Đăng xuất Quản trị',
+    'auth.login': 'Đăng nhập GitHub',
+    'auth.logout': 'Đăng xuất GitHub',
     CHANGE_PASSWORD: 'Đổi mật khẩu',
+    'admin.password.changed': 'Đổi mật khẩu',
     CREATE_ACCOUNT: 'Tạo tài khoản quản trị',
+    'admin.user.created': 'Thêm tài khoản quản trị',
+    'admin.alert.created': 'Tạo quy tắc cảnh báo',
     UPDATE_ACCOUNT: 'Cập nhật tài khoản quản trị',
+    'admin.user.updated': 'Cập nhật tài khoản quản trị',
+    'admin.alert.updated': 'Cập nhật quy tắc cảnh báo',
+    'admin.repository.updated': 'Cập nhật kho lưu trữ',
+    'admin.notification.read': 'Đánh dấu cảnh báo đã đọc',
     ADD_USER: 'Thêm người dùng GitHub',
     UPDATE_USER: 'Cập nhật người dùng',
     DELETE_USER: 'Xóa người dùng',
@@ -60,7 +71,34 @@ export function formatAction(action) {
     UPDATE_ALERT_RULE: 'Cập nhật quy tắc cảnh báo',
     DELETE_ALERT_RULE: 'Xóa quy tắc cảnh báo',
     SYNC_REPOSITORIES: 'Đồng bộ kho lưu trữ',
-    UPDATE_REPOSITORY: 'Cập nhật kho lưu trữ'
+    UPDATE_REPOSITORY: 'Cập nhật kho lưu trữ',
+    'admin.user.deleted': 'Xóa tài khoản quản trị',
+    'admin.alert.deleted': 'Xóa quy tắc cảnh báo',
+    'repository.sync': 'Đồng bộ kho lưu trữ',
+    'repository.sync.list': 'Đồng bộ danh sách kho lưu trữ',
+    'repository.sync.all': 'Đồng bộ tất cả kho lưu trữ'
   };
   return actions[action] || action;
+}
+
+export function getActionCategory(action) {
+  const value = String(action ?? '');
+  if (/^(?:auth|admin)\.(?:login|logout)$/i.test(value) || /^LOGIN_(?:ADMIN|USER)$/i.test(value)) {
+    return 'login';
+  }
+  if (/^repository\.sync(?:\.|$)/i.test(value) || /^SYNC_REPOSITORIES$/i.test(value)) {
+    return 'sync';
+  }
+  if (/\.created$/i.test(value) || /^(?:CREATE_ACCOUNT|ADD_USER|CREATE_ALERT_RULE)$/i.test(value)) {
+    return 'create';
+  }
+  if (/\.updated$/i.test(value) ||
+    /^admin\.(?:password\.changed|notification\.read)$/i.test(value) ||
+    /^(?:UPDATE_ACCOUNT|UPDATE_USER|UPDATE_ALERT_RULE|UPDATE_REPOSITORY|CHANGE_PASSWORD)$/i.test(value)) {
+    return 'update';
+  }
+  if (/\.deleted$/i.test(value) || /^(?:DELETE_USER|DELETE_ALERT_RULE)$/i.test(value)) {
+    return 'delete';
+  }
+  return 'other';
 }

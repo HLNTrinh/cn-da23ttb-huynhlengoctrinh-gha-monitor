@@ -8,5 +8,7 @@ GitHub Actions Monitoring là ứng dụng web tập trung để xem trạng th�
 
 - Liệt kê repository mà token GitHub có thể truy cập.
 - Đồng bộ workflow, tối đa 100 workflow run gần nhất và jobs/steps của từng run.
-- Xem chi tiết run, repository, workflow và thống kê 30 ngày.
+- Xem chi tiết run, repository, workflow và thống kê 90 ngày.
 - Nhận event `workflow_run`, `workflow_job` qua webhook có xác minh HMAC SHA-256.
+- Cổng quản trị gồm tổng quan, cảnh báo, repository, workflow, lượt chạy, commit, thống kê, quản lý tài khoản GitHub, phân quyền, nhật ký hoạt động và cài đặt tài khoản/trạng thái hệ thống.
+- Phiên quản trị có thể truy cập các màn hình giám sát; quản lý tài khoản và phân quyền hỗ trợ vai trò `admin` và `viewer`.

@@ -11,7 +11,7 @@ services:
       retries: 5
 
   backend:
-    build: ./backend
+    image: huynhlengoctrinh/github-actions-monitor-backend:latest
     restart: unless-stopped
     env_file:
       - ./backend/.env
@@ -29,6 +29,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       CLIENT_URL: http://localhost:5173
       SYNC_ON_START: ${SYNC_ON_START:-true}
+      SYNC_INTERVAL_MINUTES: ${SYNC_INTERVAL_MINUTES:-15}
     ports:
       - "4000:4000"
     depends_on:
@@ -36,11 +37,7 @@ services:
         condition: service_healthy
 
   frontend:
-    build:
-      context: ./frontend
-      args:
-        VITE_API_URL: http://localhost:4000/api
-        VITE_API_KEY: ${API_KEY:-}
+    image: huynhlengoctrinh/github-actions-monitor-frontend:latest
     restart: unless-stopped
     ports:
       - "5173:80"

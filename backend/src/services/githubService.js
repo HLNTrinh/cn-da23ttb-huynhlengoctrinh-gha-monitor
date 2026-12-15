@@ -5,13 +5,94 @@ import WorkflowRun from '../models/WorkflowRun.js';
 import Job from '../models/Job.js';
 import Step from '../models/Step.js';
 import Commit from '../models/Commit.js';
+import { evaluateAlertRules } from './adminService.js';
+import logger from '../utils/logger.js';
 
 const perPage = 100;
 
 export async function syncRepositories() {
-  const octokit = getOctokit();
-  const { data } = await octokit.repos.listForAuthenticatedUser({ per_page: perPage, sort: 'updated' });
-  const repositories = await Promise.all(data.map(saveRepository));
+  const targetUser = process.env.GITHUB_USER || process.env.GITHUB_OAUTH_ALLOWED_USERS?.split(',')[0]?.trim() || 'HLNTrinh';
+  let octokit = getOctokit();
+  let data = [];
+  let authenticatedListSucceeded = false;
+  const hasToken = Boolean(process.env.GITHUB_TOKEN?.trim());
+
+  if (hasToken) {
+    try {
+      data = await octokit.paginate(octokit.repos.listForAuthenticatedUser, {
+        per_page: perPage,
+        sort: 'updated'
+      });
+      authenticatedListSucceeded = true;
+    } catch (error) {
+      logger.warn(`listForAuthenticatedUser không thành công (${error.message}). Chuyển sang đồng bộ kho lưu trữ công khai của "${targetUser}" không dùng token...`);
+      octokit = getOctokit(true);
+      try {
+        data = await octokit.paginate(octokit.repos.listForUser, {
+          username: targetUser,
+          per_page: perPage,
+          sort: 'updated'
+        });
+      } catch (userErr) {
+        logger.error(`Không thể lấy danh sách kho lưu trữ của ${targetUser}: ${userErr.message}`);
+        throw userErr;
+      }
+    }
+  } else {
+    logger.info(`Chưa có GITHUB_TOKEN. Tự động đồng bộ các kho lưu trữ công khai của "${targetUser}"...`);
+    octokit = getOctokit(true);
+    try {
+      data = await octokit.paginate(octokit.repos.listForUser, {
+        username: targetUser,
+        per_page: perPage,
+        sort: 'updated'
+      });
+    } catch (userErr) {
+      logger.error(`Không thể lấy danh sách kho lưu trữ của ${targetUser}: ${userErr.message}`);
+      throw userErr;
+    }
+  }
+
+  const repositories = [];
+  if (authenticatedListSucceeded && data.length > 0) {
+    await Repository.updateMany(
+      { enabled: true, githubId: { $nin: data.map((repo) => repo.id) } },
+      { $set: { enabled: false } }
+    );
+  }
+
+  for (const repo of data) {
+    let workflows = [];
+    try {
+      workflows = await octokit.paginate(octokit.actions.listRepoWorkflows, {
+        owner: repo.owner.login,
+        repo: repo.name,
+        per_page: perPage
+      });
+    } catch (workflowErr) {
+      if (workflowErr.status === 401) {
+        octokit = getOctokit(true);
+        try {
+          workflows = await octokit.paginate(octokit.actions.listRepoWorkflows, {
+            owner: repo.owner.login,
+            repo: repo.name,
+            per_page: perPage
+          });
+        } catch {
+          workflows = [];
+        }
+      }
+    }
+
+    if (!workflows || workflows.length === 0) {
+      await Repository.updateOne({ githubId: repo.id }, { $set: { enabled: false } });
+      continue;
+    }
+
+    const repository = await saveRepository(repo);
+    await saveWorkflows(workflows, repository);
+    if (repository.monitoringEnabled !== false) repositories.push(repository);
+  }
   return repositories;
 }
 
@@ -25,10 +106,26 @@ function saveRepository(repo) {
       description: repo.description ?? '',
       htmlUrl: repo.html_url,
       defaultBranch: repo.default_branch,
-      isPrivate: repo.private
+      isPrivate: repo.private,
+      enabled: true
     },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
+}
+
+function saveWorkflows(workflows, repository) {
+  return Promise.all(workflows.map((workflow) => Workflow.findOneAndUpdate(
+    { githubId: workflow.id },
+    {
+      repository: repository._id,
+      name: workflow.name,
+      path: workflow.path,
+      state: workflow.state,
+      htmlUrl: workflow.html_url,
+      badgeUrl: workflow.badge_url
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  )));
 }
 
 function mapRun(run, repository, workflow) {
@@ -54,12 +151,31 @@ function mapRun(run, repository, workflow) {
 }
 
 async function syncRunJobs(octokit, repository, savedRun, githubRunId) {
-  const { data } = await octokit.actions.listJobsForWorkflowRun({
-    owner: repository.owner,
-    repo: repository.name,
-    run_id: githubRunId,
-    per_page: perPage
-  });
+  let data;
+  try {
+    const res = await octokit.actions.listJobsForWorkflowRun({
+      owner: repository.owner,
+      repo: repository.name,
+      run_id: githubRunId,
+      per_page: perPage
+    });
+    data = res.data;
+  } catch (err) {
+    if (err.status === 401) {
+      const fallbackOctokit = getOctokit(true);
+      const res = await fallbackOctokit.actions.listJobsForWorkflowRun({
+        owner: repository.owner,
+        repo: repository.name,
+        run_id: githubRunId,
+        per_page: perPage
+      });
+      data = res.data;
+    } else {
+      logger.warn(`Không thể lấy jobs cho run ${githubRunId}: ${err.message}`);
+      return;
+    }
+  }
+
   for (const job of data.jobs) {
     const savedJob = await Job.findOneAndUpdate(
       { githubId: job.id },
@@ -91,37 +207,96 @@ async function syncRunJobs(octokit, repository, savedRun, githubRunId) {
 }
 
 export async function syncRepository(fullName) {
-  const repository = await Repository.findOne({ fullName, enabled: true });
+  const [owner, name] = fullName.split('/');
+  let repository = await Repository.findOne({
+    fullName,
+    enabled: true,
+    $or: [{ monitoringEnabled: true }, { monitoringEnabled: { $exists: false } }]
+  });
+
+  let octokit = getOctokit();
+
   if (!repository) {
-    const error = new Error(`Repository not found or disabled: ${fullName}`);
+    try {
+      const { data } = await octokit.repos.get({ owner, repo: name });
+      repository = await saveRepository(data);
+    } catch (err) {
+      if (err.status === 401) {
+        octokit = getOctokit(true);
+        const { data } = await octokit.repos.get({ owner, repo: name });
+        repository = await saveRepository(data);
+      } else {
+        const error = new Error(`Repository not found or disabled: ${fullName}`);
+        error.status = 404;
+        throw error;
+      }
+    }
+  }
+
+  let workflowData;
+  try {
+    workflowData = await octokit.paginate(octokit.actions.listRepoWorkflows, {
+      owner: repository.owner,
+      repo: repository.name,
+      per_page: perPage
+    });
+  } catch (err) {
+    if (err.status === 401) {
+      octokit = getOctokit(true);
+      workflowData = await octokit.paginate(octokit.actions.listRepoWorkflows, {
+        owner: repository.owner,
+        repo: repository.name,
+        per_page: perPage
+      });
+    } else {
+      throw err;
+    }
+  }
+
+  if (workflowData.length === 0) {
+    repository.enabled = false;
+    await repository.save();
+    const error = new Error(`Repository does not contain any GitHub Actions workflows: ${fullName}`);
     error.status = 404;
     throw error;
   }
 
-  const octokit = getOctokit();
-  const [{ data: workflowData }, { data: runData }] = await Promise.all([
-    octokit.actions.listRepoWorkflows({ owner: repository.owner, repo: repository.name, per_page: perPage }),
-    octokit.actions.listWorkflowRunsForRepo({ owner: repository.owner, repo: repository.name, per_page: perPage })
-  ]);
-  const workflows = await Promise.all(workflowData.workflows.map((workflow) => Workflow.findOneAndUpdate(
-    { githubId: workflow.id },
-    {
-      repository: repository._id,
-      name: workflow.name,
-      path: workflow.path,
-      state: workflow.state,
-      htmlUrl: workflow.html_url,
-      badgeUrl: workflow.badge_url
-    },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
-  )));
+  let runData;
+  try {
+    const res = await octokit.actions.listWorkflowRunsForRepo({
+      owner: repository.owner,
+      repo: repository.name,
+      per_page: perPage
+    });
+    runData = res.data;
+  } catch (err) {
+    if (err.status === 401) {
+      octokit = getOctokit(true);
+      const res = await octokit.actions.listWorkflowRunsForRepo({
+        owner: repository.owner,
+        repo: repository.name,
+        per_page: perPage
+      });
+      runData = res.data;
+    } else {
+      throw err;
+    }
+  }
+
+  const workflows = await saveWorkflows(workflowData, repository);
   const workflowsById = new Map(workflows.map((workflow) => [workflow.githubId, workflow]));
 
   for (const run of runData.workflow_runs) {
     const savedRun = await WorkflowRun.findOneAndUpdate(
       { githubId: run.id },
       mapRun(run, repository, workflowsById.get(run.workflow_id)),
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      {
+        upsert: true,
+        new: true,
+        setDefaultsOnInsert: true,
+        timestamps: false,
+        overwriteImmutable: true
+      }
     );
     await syncRunJobs(octokit, repository, savedRun, run.id);
   }
@@ -139,12 +314,32 @@ export async function syncRepository(fullName) {
 }
 
 async function syncCommitHistoryForRepository(octokit, repository) {
-  const commits = await octokit.paginate(octokit.repos.listCommits, {
-    owner: repository.owner,
-    repo: repository.name,
-    sha: repository.defaultBranch,
-    per_page: perPage
-  });
+  let commits = [];
+  try {
+    commits = await octokit.paginate(octokit.repos.listCommits, {
+      owner: repository.owner,
+      repo: repository.name,
+      sha: repository.defaultBranch,
+      per_page: perPage
+    });
+  } catch (err) {
+    if (err.status === 401) {
+      const fallbackOctokit = getOctokit(true);
+      try {
+        commits = await fallbackOctokit.paginate(fallbackOctokit.repos.listCommits, {
+          owner: repository.owner,
+          repo: repository.name,
+          sha: repository.defaultBranch,
+          per_page: perPage
+        });
+      } catch (commitErr) {
+        logger.warn(`Không thể lấy commit cho ${repository.fullName}: ${commitErr.message}`);
+      }
+    } else {
+      logger.warn(`Không thể lấy commit cho ${repository.fullName}: ${err.message}`);
+    }
+  }
+
   const latestRuns = await WorkflowRun.find({ repository: repository._id })
     .sort({ updatedAtGitHub: -1, createdAt: -1 })
     .select('githubId commitSha')
@@ -184,7 +379,19 @@ export async function syncCommitHistory(fullName) {
     throw error;
   }
   const octokit = getOctokit();
-  const { data } = await octokit.repos.get({ owner, repo: name });
+  let data;
+  try {
+    ({ data } = await octokit.repos.get({ owner, repo: name }));
+  } catch (error) {
+    if (error.status === 404) {
+      await Repository.updateOne(
+        { fullName, enabled: true },
+        { $set: { enabled: false } }
+      );
+      logger.warn(`Đã tắt repository không còn truy cập được trên GitHub: ${fullName}`);
+    }
+    throw error;
+  }
   const repository = await saveRepository(data);
   const commitCount = await syncCommitHistoryForRepository(octokit, repository);
   repository.lastSyncedAt = new Date();
@@ -213,7 +420,8 @@ export async function upsertWebhookRun(payload) {
       description: repoData.description ?? '',
       htmlUrl: repoData.html_url,
       defaultBranch: repoData.default_branch,
-      isPrivate: repoData.private
+      isPrivate: repoData.private,
+      enabled: true
     },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
@@ -225,11 +433,18 @@ export async function upsertWebhookRun(payload) {
     const run = await WorkflowRun.findOneAndUpdate(
       { githubId: sourceRun.id },
       mapRun(sourceRun, repository, workflow),
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      {
+        upsert: true,
+        new: true,
+        setDefaultsOnInsert: true,
+        timestamps: false,
+        overwriteImmutable: true
+      }
     );
     if (payload.action === 'completed' || payload.action === 'in_progress') {
       await syncRunJobs(getOctokit(), repository, run, sourceRun.id);
     }
+    if (payload.action === 'completed') await evaluateAlertRules(run);
     return run;
   }
   const sourceJob = payload.workflow_job;

@@ -1,44 +1,62 @@
+
 import { Router } from 'express';
 import adminMiddleware from '../middlewares/adminMiddleware.js';
+
 import {
-  createAdminUser,
-  createAdminAccount,
-  createAlertRule,
-  deleteAdminUser,
-  deleteAlertRule,
   getAdminOverview,
-  listAdminUsers,
-  listAdminAccounts,
-  listAlertRules,
-  listAuditLogs,
-  listManagedRepositories,
-  listNotifications,
+  getAdminLoginsByDay,
+  getAdminUsersByRole,
+  getAdminAlertsByDay,
+  getAdminSyncStatus,
+  getAdminHealthRadar,
+  getAdminRecentActivity,
   syncAllRepositories,
-  markNotificationRead,
-  updateAdminUser,
-  updateAdminAccount,
+  listManagedRepositories,
   updateManagedRepository,
-  updateAlertRule
+  listAdminUsers,
+  createAdminUser,
+  updateAdminUser,
+  deleteAdminUser,
+  listAlertRules,
+  createAlertRule,
+  updateAlertRule,
+  deleteAlertRule,
+  listNotifications,
+  markNotificationRead,
+  listAuditLogs
 } from '../controllers/adminController.js';
 
+// Khởi tạo router
 const router = Router();
+
+// Middleware bảo vệ API Admin
 router.use(adminMiddleware);
+
+
+// Tổng quan
 router.get('/overview', getAdminOverview);
+router.get('/logins-by-day', getAdminLoginsByDay);
+router.get('/users-by-role', getAdminUsersByRole);
+router.get('/alerts-by-day', getAdminAlertsByDay);
+router.get('/sync-status', getAdminSyncStatus);
+router.get('/health-radar', getAdminHealthRadar);
+router.get('/recent-activity', getAdminRecentActivity);
 router.post('/sync-all', syncAllRepositories);
+
+// Quản lý repository
 router.get('/repositories', listManagedRepositories);
 router.patch('/repositories/:id', updateManagedRepository);
-router.get('/users', listAdminUsers);
-router.get('/accounts', listAdminAccounts);
-router.post('/accounts', createAdminAccount);
-router.patch('/accounts/:id', updateAdminAccount);
-router.post('/users', createAdminUser);
-router.patch('/users/:id', updateAdminUser);
-router.delete('/users/:id', deleteAdminUser);
+
+// Quản lý cảnh báo
 router.get('/alerts/rules', listAlertRules);
 router.post('/alerts/rules', createAlertRule);
 router.patch('/alerts/rules/:id', updateAlertRule);
 router.delete('/alerts/rules/:id', deleteAlertRule);
+
 router.get('/alerts/history', listNotifications);
 router.post('/alerts/history/:id/read', markNotificationRead);
+
+// Nhật ký hoạt động
 router.get('/activity', listAuditLogs);
+
 export default router;

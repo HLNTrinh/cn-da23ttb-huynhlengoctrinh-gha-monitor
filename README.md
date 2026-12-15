@@ -5,11 +5,14 @@ Dashboard theo dõi repository, workflow, workflow run, job và step của GitHu
 ## Tính năng
 
 - Đăng nhập GitHub OAuth và giới hạn người dùng được phép truy cập.
-- Lấy repository mà GitHub token có quyền đọc.
+- Chỉ lấy và đồng bộ repository có ít nhất một GitHub Actions workflow.
 - Đồng bộ workflow, workflow run, job và step.
 - Đồng bộ lịch sử commit trên nhánh mặc định của các repository đã kết nối, kể cả commit chưa chạy workflow.
+- Lọc thống kê workflow theo repository.
 - Theo dõi thống kê và lịch sử chạy workflow trên dashboard.
 - Nhận sự kiện GitHub webhook cho `workflow_run` và `workflow_job`.
+- Trang quản trị tổng hợp, phân quyền Admin/Viewer, quản lý repository được giám sát, quy tắc/lịch sử cảnh báo trong ứng dụng và nhật ký hoạt động.
+- Dashboard và danh sách workflow run tự làm mới mỗi 15 giây; trạng thái mới được cập nhật từ GitHub webhook.
 
 ## Chạy nhanh bằng Docker Compose
 
@@ -30,20 +33,25 @@ Yêu cầu: Docker Desktop, GitHub token có quyền đọc metadata, nội dung
    - `GITHUB_TOKEN`: token đọc các repository cần theo dõi.
    - `GITHUB_OAUTH_ALLOWED_USERS`: username GitHub được phép đăng nhập.
    - `SESSION_SECRET`: chuỗi ngẫu nhiên tối thiểu 32 ký tự.
+   - `ADMIN_EMAIL` và `ADMIN_PASSWORD`: tài khoản email/mật khẩu riêng cho trang Admin (mật khẩu tối thiểu 14 ký tự).
 
 4. Cấu hình `backend\.env`:
    - `GITHUB_OAUTH_CLIENT_ID` và `GITHUB_OAUTH_CLIENT_SECRET` của OAuth App.
    - Kiểm tra `GITHUB_OAUTH_ALLOWED_USERS` và `SESSION_SECRET` đã được đặt. Giá trị trong `.env` gốc sẽ được Docker Compose truyền vào backend.
+   - Khi chạy cục bộ không dùng Docker, đặt `ADMIN_EMAIL` và `ADMIN_PASSWORD` trong `backend\.env`. Hãy dùng mật khẩu ngẫu nhiên và không commit file `.env`.
 
-5. Khởi động ứng dụng:
+5. Tải image từ Docker Hub và khởi động ứng dụng:
 
    ```powershell
-   docker compose up --build
+   docker compose pull
+   docker compose up -d
    ```
 
-6. Mở <http://localhost:5173>, đăng nhập bằng GitHub, chọn **Tải repositories**, rồi **Đồng bộ tất cả**.
+6. Mở <http://localhost:5173> và đăng nhập bằng GitHub. Backend tự đồng bộ kho lưu trữ, quy trình, lượt chạy và commit khi khởi động; webhook tiếp tục cập nhật trạng thái mới.
 
 Frontend: <http://localhost:5173> · Backend health check: <http://localhost:4000/api/health>
+
+Đăng nhập trang người dùng tại <http://localhost:5173/login> bằng GitHub OAuth. Cổng quản trị tách riêng tại <http://localhost:5173/admin> bằng `ADMIN_EMAIL`/`ADMIN_PASSWORD`; tài khoản đầu tiên được khởi tạo khi backend kết nối MongoDB lần đầu. Mật khẩu được lưu dưới dạng hash scrypt. Sau khi đăng nhập, có thể đổi mật khẩu hoặc tạo thêm tài khoản Admin trong cổng quản trị. Việc đổi biến môi trường sau lần khởi tạo không tự thay mật khẩu đã lưu.
 
 Có thể tạo `SESSION_SECRET` bằng PowerShell:
 
@@ -89,10 +97,12 @@ Yêu cầu: Node.js 20+, MongoDB 7+ đang chạy, và GitHub OAuth App.
 | `GITHUB_OAUTH_ALLOWED_USERS` | Username GitHub được phép đăng nhập, phân cách bằng dấu phẩy. |
 | `GITHUB_OAUTH_REDIRECT_URI` | OAuth callback URL; mặc định `http://localhost:4000/api/auth/github/callback`. |
 | `SESSION_SECRET` | Khóa ký session cookie; dùng chuỗi ngẫu nhiên tối thiểu 32 ký tự. |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Email và mật khẩu (14–256 ký tự) khởi tạo tài khoản Admin đầu tiên; chỉ dùng lúc MongoDB chưa có tài khoản Admin. |
 | `CLIENT_URL` | Origin frontend được backend cho phép gọi API. |
 | `API_KEY` | Khóa API tùy chọn khi chạy `AUTH_MODE=none`. |
 | `GITHUB_WEBHOOK_SECRET` | Secret xác thực chữ ký webhook. |
-| `SYNC_ON_START` | Đặt `true` để đồng bộ khi backend khởi động. |
+| `SYNC_ON_START` | Đồng bộ khi backend khởi động (mặc định `true`); đặt `false` để tắt. Docker Compose đọc biến này từ `.env` gốc. |
+| `SYNC_INTERVAL_MINUTES` | Khoảng thời gian tự đồng bộ dữ liệu GitHub định kỳ (mặc định `15` phút); đặt giá trị không hợp lệ hoặc `0` để không chạy chu kỳ. |
 | `PORT` | Cổng backend; mặc định `4000`. |
 
 Không commit `.env`, GitHub token, OAuth client secret hoặc API key. Không dùng biến `VITE_*` làm bí mật: giá trị frontend được nhúng vào bundle và có thể xem từ trình duyệt.
@@ -121,9 +131,20 @@ Các endpoint tiêu biểu:
 | `GET` | `/api/jobs/run/:runId` | Jobs của một run. |
 | `GET` | `/api/jobs/:id` | Chi tiết job và steps. |
 | `GET` | `/api/statistics` | Thống kê workflow. |
+| `GET` | `/api/statistics?repository=owner/name` | Thống kê workflow theo repository trong 90 ngày gần nhất. |
 | `POST` | `/api/webhooks/github` | Nhận webhook `workflow_run` và `workflow_job`. |
+| `GET` | `/api/admin-auth/me` | Trạng thái đăng nhập cổng Admin riêng. |
+| `POST` | `/api/admin-auth/login` | Đăng nhập cổng Admin bằng email/mật khẩu. |
+| `POST` | `/api/admin-auth/logout` | Đăng xuất khỏi cổng Admin. |
+| `GET` | `/api/admin/overview` | Thống kê nhanh dành cho quản trị viên. |
+| `GET`, `POST` | `/api/admin/users` | Liệt kê/thêm người dùng GitHub và vai trò `admin`/`viewer`. |
+| `GET`, `POST` | `/api/admin/alerts/rules` | Liệt kê/tạo quy tắc cảnh báo. |
+| `GET` | `/api/admin/alerts/history` | Lịch sử cảnh báo trong ứng dụng. |
+| `GET` | `/api/admin/activity` | Nhật ký hoạt động hệ thống. |
 
 Tài liệu chi tiết về endpoint, webhook và cài đặt nằm trong thư mục [`docs`](./docs/).
+
+Quản trị hệ thống dùng tài khoản email/mật khẩu riêng, độc lập với GitHub OAuth. Tài khoản Admin đầu tiên lấy từ `ADMIN_EMAIL`/`ADMIN_PASSWORD` khi backend khởi động lần đầu với MongoDB chưa có AdminAccount; sau đó đổi mật khẩu trong trang Admin. Có thể tạo và khóa các tài khoản Admin riêng khác ngay trong cổng này. `GITHUB_OAUTH_ALLOWED_USERS` vẫn cấp quyền vào trang người dùng GitHub Actions, nhưng không thay thế thông tin đăng nhập Admin Portal. Cảnh báo trong ứng dụng được tạo khi webhook `workflow_run` hoàn tất và thỏa mãn quy tắc đã bật.
 
 ## Cấu trúc dự án
 

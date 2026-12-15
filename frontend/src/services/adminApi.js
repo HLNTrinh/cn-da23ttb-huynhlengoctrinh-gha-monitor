@@ -36,6 +36,24 @@ export const getAdminOverview = async () => {
   return request('/admin/overview');
 };
 
+export const getAdminLoginsByDay = async (days = 30) =>
+  request(`/admin/logins-by-day?days=${days}`);
+
+export const getAdminUsersByRole = async () =>
+  request('/admin/users-by-role');
+
+export const getAdminAlertsByDay = async (days = 30) =>
+  request(`/admin/alerts-by-day?days=${days}`);
+
+export const getAdminSyncStatus = async () =>
+  request('/admin/sync-status');
+
+export const getAdminHealthRadar = async () =>
+  request('/admin/health-radar');
+
+export const getAdminRecentActivity = async (limit = 8) =>
+  request(`/admin/recent-activity?limit=${limit}`);
+
 // ==============================
 // ADMIN ACCOUNTS
 // ==============================
@@ -107,12 +125,6 @@ export const setRepositoryMonitoring = async (id, enabled) => {
   });
 };
 
-export const syncAllAdminRepositories = async () => {
-  return request('/admin/sync-all', {
-    method: 'POST'
-  });
-};
-
 // ==============================
 // ALERT RULES
 // ==============================
@@ -157,6 +169,17 @@ export const markAlertRead = async (id) => {
 };
 
 export const markNotificationRead = markAlertRead;
+
+export const getNotifications = async (params = {}) => {
+  const query = new URLSearchParams(params).toString();
+  return request(`/notifications${query ? `?${query}` : ''}`);
+};
+
+export const markNotificationAsRead = async (id) => {
+  return request(`/notifications/${id}/read`, {
+    method: 'POST'
+  });
+};
 
 // ==============================
 // ACTIVITY LOG

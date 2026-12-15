@@ -12,6 +12,10 @@ import jobRoutes from './routes/jobRoutes.js';
 import statisticsRoutes from './routes/statisticsRoutes.js';
 import commitRoutes from './routes/commitRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import adminAuthRoutes from './routes/adminAuthRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import activityRoutes from './routes/activityRoutes.js';
 
 const app = express();
 app.use(helmet());
@@ -20,12 +24,12 @@ app.use(cors({
   credentials: true
 }));
 app.use(morgan('combined'));
-app.get('/api/health', (req, res) => res.json({ success: true, data: { status: 'ok' } }));
+app.get('/api/health', (req, res) => res.json({ success: true, data: { status: 'OK' } }));
 
 app.post('/api/webhooks/github', express.raw({ type: 'application/json' }), async (req, res, next) => {
   try {
     if (!isValidSignature(req.body, req.get('x-hub-signature-256'))) {
-      return res.status(401).json({ success: false, message: 'Invalid webhook signature' });
+      return res.status(401).json({ success: false, message: 'INVALID WEBHOOK SIGNATURE' });
     }
     const event = req.get('x-github-event');
     const payload = JSON.parse(req.body.toString('utf8'));
@@ -38,7 +42,11 @@ app.post('/api/webhooks/github', express.raw({ type: 'application/json' }), asyn
 
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/auth', authRoutes);
+app.use('/api/admin-auth', adminAuthRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api', authMiddleware);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/activity', activityRoutes);
 app.use('/api/repositories', repositoryRoutes);
 app.use('/api/workflows', workflowRoutes);
 app.use('/api/runs', workflowRunRoutes);

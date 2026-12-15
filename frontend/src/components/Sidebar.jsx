@@ -1,21 +1,34 @@
 import { NavLink } from 'react-router-dom';
 
 const links = [
-  ['/', 'Tổng quan'],
-  ['/repositories', 'Repositories'],
-  ['/workflows', 'Workflows'],
-  ['/runs', 'Workflow runs'],
-  ['/commits', 'Commits'],
-  ['/statistics', 'Thống kê']
+  { to: '/', label: 'Tổng quan' },
+  { to: '/repositories', label: 'Kho lưu trữ' },
+  { to: '/workflows', label: 'Quy trình' },
+  { to: '/runs', label: 'Lượt chạy quy trình' },
+  { to: '/commits', label: 'Lịch sử commit' },
+  { to: '/statistics', label: 'Thống kê' }
 ];
 
 export default function Sidebar() {
   return (
     <aside className="sidebar">
-      <NavLink to="/" className="brand"><span className="brand-mark">GH</span><span>Actions<span className="brand-light"> Monitor</span></span></NavLink>
-      <p className="nav-caption">WORKSPACE</p>
-      <nav>{links.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>{label}</NavLink>)}</nav>
-      <div className="sidebar-footer"><span className="live-dot" /> Live monitoring<br /><small>GitHub Actions dashboard</small></div>
+      <NavLink to="/" className="brand">
+        <span className="brand-mark">GH</span>
+        <span>Giám sát<span className="brand-light"> Actions</span></span>
+      </NavLink>
+      <p className="nav-caption">KHÔNG GIAN LÀM VIỆC</p>
+      <nav>
+        {links.map(({ to, label }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+          >
+            {label}
+          </NavLink>
+        ))}
+      </nav>
     </aside>
   );
 }

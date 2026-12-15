@@ -194,7 +194,7 @@ export default function AlertsSection({ ruleData, notifications, busy, perform }
                   }
                   title="Đánh dấu đã đọc"
                 >
-                  ✓ Đã xem
+                  Đã xem
                 </button>
               )}
             </div>

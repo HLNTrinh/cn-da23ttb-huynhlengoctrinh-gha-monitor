@@ -1,5 +1,14 @@
 import { Router } from 'express';
 import logger from '../utils/logger.js';
+import AdminUser from '../models/AdminUser.js';
+import AuditLog from '../models/AuditLog.js';
+import { getGitHubAccess } from '../services/adminService.js';
+import {
+  clearAdminSessionCookie,
+  getActiveAdminAccount,
+  readAdminSession
+} from '../services/adminAuthService.js';
+import { asyncHandler } from '../utils/response.js';
 import {
   clearOAuthStateCookie,
   clearSessionCookie,
@@ -16,9 +25,30 @@ import {
 
 const router = Router();
 
-router.get('/me', (req, res) => {
+router.get('/me', asyncHandler(async (req, res) => {
   const configuration = getAuthConfiguration();
-  const user = configuration.enabled && configuration.configured ? readSession(req) : null;
+  const adminSession = readAdminSession(req);
+  const adminAccount = await getActiveAdminAccount(adminSession);
+  if (adminAccount) {
+    return res.json({
+      success: true,
+      data: {
+        ...configuration,
+        authenticated: true,
+        user: {
+          login: adminAccount.email,
+          email: adminAccount.email,
+          name: 'Quản trị viên',
+          role: 'admin',
+          accountType: 'admin'
+        }
+      }
+    });
+  }
+
+  const session = configuration.enabled && configuration.configured ? readSession(req) : null;
+  const access = session ? await getGitHubAccess(session.login) : null;
+  const user = access ? { ...session, ...access } : null;
   res.json({
     success: true,
     data: {
@@ -28,11 +58,13 @@ router.get('/me', (req, res) => {
         id: user.id,
         login: user.login,
         name: user.name,
-        avatarUrl: user.avatarUrl
+        avatarUrl: user.avatarUrl,
+        role: user.role ?? 'viewer',
+        accountType: 'developer'
       } : null
     }
   });
-});
+}));
 
 router.get('/github', (req, res) => {
   const configuration = getAuthConfiguration();
@@ -91,15 +123,45 @@ router.get('/github/callback', async (req, res) => {
     if (!userResponse.ok || typeof githubUser.login !== 'string' || typeof githubUser.id !== 'number') {
       return res.redirect(`${frontendUrl}/login?error=github_profile_failed`);
     }
-    if (!isAllowedGitHubUser(githubUser.login)) {
+    const isAllowedDeveloper = isAllowedGitHubUser(githubUser.login);
+    let account;
+    if (isAllowedDeveloper) {
+      account = await AdminUser.findOneAndUpdate(
+        { githubLogin: githubUser.login.toLowerCase() },
+        {
+          $set: {
+            githubId: githubUser.id,
+            name: githubUser.name ?? '',
+            avatarUrl: githubUser.avatar_url ?? '',
+            lastLoginAt: new Date(),
+            role: 'viewer',
+            active: true
+          }
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+    } else {
+      account = await AdminUser.findOne({ githubLogin: githubUser.login.toLowerCase(), active: true });
+      if (account) {
+        account.githubId = githubUser.id;
+        account.name = githubUser.name ?? '';
+        account.avatarUrl = githubUser.avatar_url ?? '';
+        account.lastLoginAt = new Date();
+        await account.save();
+      }
+    }
+
+    if (!account || !account.active) {
       return res.redirect(`${frontendUrl}/login?error=not_allowed`);
     }
 
+    await AuditLog.create({ actorLogin: githubUser.login, action: 'auth.login' });
     res.append('Set-Cookie', createSessionCookie({
       id: githubUser.id,
       login: githubUser.login,
       name: githubUser.name ?? '',
-      avatarUrl: githubUser.avatar_url ?? ''
+      avatarUrl: githubUser.avatar_url ?? '',
+      role: account.role
     }));
     return res.redirect(frontendUrl);
   } catch (cause) {
@@ -108,9 +170,20 @@ router.get('/github/callback', async (req, res) => {
   }
 });
 
-router.post('/logout', (req, res) => {
+router.post('/logout', asyncHandler(async (req, res) => {
+  const adminSession = readAdminSession(req);
+  const adminAccount = await getActiveAdminAccount(adminSession);
+  if (adminAccount) {
+    await AuditLog.create({ actorLogin: adminAccount.email, action: 'admin.logout' });
+  }
+
+  const user = readSession(req);
+  if (user) {
+    await AuditLog.create({ actorLogin: user.login, action: 'auth.logout' });
+  }
   clearSessionCookie(res);
-  return res.json({ success: true, data: { loggedOut: true } });
-});
+  clearAdminSessionCookie(res);
+  res.json({ success: true, data: { loggedOut: true } });
+}));
 
 export default router;

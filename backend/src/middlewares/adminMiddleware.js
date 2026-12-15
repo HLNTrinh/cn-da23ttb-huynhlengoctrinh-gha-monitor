@@ -10,7 +10,7 @@ export default async function adminMiddleware(req, res, next) {
     if (account && account.sessionVersion !== session.sessionVersion) {
       return res.status(401).json({ success: false, message: 'Admin session expired. Please sign in again.' });
     }
-    if (!account && req.user?.role !== 'admin') {
+    if (!account) {
       return res.status(401).json({ success: false, message: 'Admin login required' });
     }
     if (account) req.user = { login: account.email, email: account.email };

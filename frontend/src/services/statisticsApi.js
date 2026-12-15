@@ -20,6 +20,17 @@ export const getStatistics = (repository = '') => {
   );
 };
 
+export const getRadarStatistics = (filters = {}) => {
+  const params = new URLSearchParams();
+  if (filters.repoId) params.set('repoId', filters.repoId);
+  if (filters.workflowIds) params.set('workflowIds', filters.workflowIds);
+  if (filters.branch) params.set('branch', filters.branch);
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+  const query = params.toString();
+  return request(`/statistics/radar${query ? `?${query}` : ''}`);
+};
+
 export const downloadStatisticsReport = async (
   repository = '',
   format = 'csv'
@@ -41,6 +52,7 @@ export const downloadStatisticsReport = async (
     {
       method: 'GET',
       credentials: 'include',
+      cache: 'no-store',
       headers
     }
   );

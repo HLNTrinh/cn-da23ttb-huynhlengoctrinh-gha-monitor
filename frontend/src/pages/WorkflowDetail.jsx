@@ -17,7 +17,24 @@ export default function WorkflowDetail() {
   if (!workflow && !error) return <Loading />;
   if (error) return <ErrorState message={error} />;
   return <>
-    <section className="detail-hero"><div><Link className="text-link" to="/workflows">← Workflows</Link><h2>{workflow.name}</h2><p className="muted">{workflow.repository?.fullName} · {workflow.path}</p></div><a className="button secondary" href={workflow.htmlUrl} target="_blank" rel="noreferrer">GitHub ↗</a></section>
-    <section className="panel"><div className="panel-heading"><div><h2>Workflow runs</h2><p className="muted">Các lần chạy gần đây của workflow này</p></div></div><WorkflowTable runs={runs} /></section>
+    <section className="detail-hero">
+      <div>
+        <Link className="text-link" to="/workflows">← Danh sách quy trình</Link>
+        <h2>{workflow.name}</h2>
+        <p className="muted">{workflow.repository?.fullName} · {workflow.path}</p>
+      </div>
+      <a className="button secondary" href={workflow.htmlUrl} target="_blank" rel="noreferrer">
+        Mở trên GitHub ↗
+      </a>
+    </section>
+    <section className="panel">
+      <div className="panel-heading">
+        <div>
+          <h2>Lượt chạy quy trình</h2>
+          <p className="muted">Các lần chạy gần đây của quy trình này</p>
+        </div>
+      </div>
+      <WorkflowTable runs={runs} />
+    </section>
   </>;
 }

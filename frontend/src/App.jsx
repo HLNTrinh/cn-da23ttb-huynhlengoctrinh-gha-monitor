@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom
 import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
 import { ErrorState, Loading } from './components/PageState.jsx';
 import MainLayout from './layouts/MainLayout.jsx';
+import AdminPortal from './pages/AdminPortal.jsx';
 import Commits from './pages/Commits.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
@@ -18,6 +19,7 @@ function ProtectedLayout() {
   if (error) return <ErrorState message={error} />;
   if (!session) return <Loading />;
   if (session.enabled && !session.authenticated) return <Navigate to="/login" replace />;
+  if (session.user?.accountType === 'admin') return <Navigate to="/admin" replace />;
   return <Outlet />;
 }
 
@@ -26,7 +28,9 @@ function LoginRoute() {
   if (error) return <ErrorState message={error} />;
   if (!session) return <Loading />;
   if (!session.enabled) return <Navigate to="/" replace />;
-  if (session.authenticated) return <Navigate to="/" replace />;
+  if (session.authenticated) {
+    return <Navigate to={session.user?.accountType === 'admin' ? '/admin' : '/'} replace />;
+  }
   return <Login configuration={session} />;
 }
 
@@ -36,6 +40,8 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="login" element={<LoginRoute />} />
+          <Route path="admin" element={<AdminPortal />} />
+          <Route path="admin/login" element={<AdminPortal />} />
           <Route element={<ProtectedLayout />}>
             <Route element={<MainLayout />}>
               <Route index element={<Dashboard />} />

@@ -7,7 +7,7 @@ const loginErrors = {
   oauth_exchange_failed: 'GitHub không chấp nhận OAuth credentials. Hãy kiểm tra Client ID và Client Secret.',
   github_profile_failed: 'Không thể lấy thông tin tài khoản từ GitHub. Hãy thử lại.',
   oauth_connection_failed: 'Không thể kết nối đến GitHub. Hãy kiểm tra kết nối mạng rồi thử lại.',
-  not_allowed: 'Tài khoản GitHub này chưa được cấp quyền vào dashboard.',
+  not_allowed: 'Tài khoản GitHub này chưa được cấp quyền truy cập hệ thống.',
   oauth_not_configured: 'GitHub OAuth chưa được cấu hình trên máy chủ.'
 };
 
@@ -27,25 +27,28 @@ export default function Login({ configuration }) {
     <main className="login-page">
       <section className="login-card">
         <div className="login-content">
-          <div className="login-brand"><span className="brand-mark">GH</span><span>Actions<span className="brand-light"> Monitor</span></span></div>
-          <p className="eyebrow"><span className="login-github-mark"><GitHubMark /></span> GITHUB ACTIONS MONITOR</p>
+          <div className="login-brand">
+            <span className="brand-mark">GH</span>
+            <span>Giám sát<span className="brand-light"> Actions</span></span>
+          </div>
+          <p className="eyebrow"><span className="login-github-mark"><GitHubMark /></span> HỆ THỐNG GIÁM SÁT GITHUB ACTIONS</p>
           <h1>Đăng nhập</h1>
           <p className="muted">Dùng tài khoản GitHub được cấp quyền để tiếp tục sử dụng hệ thống.</p>
           {error && <div className="notice error-notice" role="alert"><strong>Không thể đăng nhập</strong><p>{error}</p></div>}
           {configuration.configured ? (
             <button className="button primary login-button" onClick={startGitHubLogin}>
               <span className="login-button-mark"><GitHubMark /></span>
-              <span>Tiếp tục với GitHub</span>
+              <span>Đăng nhập bằng GitHub</span>
               <span className="login-button-arrow" aria-hidden="true">→</span>
             </button>
           ) : (
             <div className="login-setup">
               <strong>Chưa cấu hình GitHub OAuth</strong>
-              <p>Thêm các biến sau vào file <code>.env</code> ở thư mục gốc, sau đó rebuild Docker:</p>
+              <p>Thêm các biến sau vào file <code>.env</code> ở thư mục gốc, sau đó khởi động lại:</p>
               <ul>{configuration.missing.map((name) => <li key={name}><code>{name}</code></li>)}</ul>
               <p>Trong GitHub OAuth App, đặt Authorization callback URL thành:</p>
               <code className="callback-url">http://localhost:4000/api/auth/github/callback</code>
-              <p className="muted">Chỉ các username trong <code>GITHUB_OAUTH_ALLOWED_USERS</code> mới được đăng nhập. Không chia sẻ Client Secret.</p>
+              <p className="muted">Chỉ các tài khoản trong <code>GITHUB_OAUTH_ALLOWED_USERS</code> mới được đăng nhập. Không chia sẻ Client Secret.</p>
             </div>
           )}
         </div>
