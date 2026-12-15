@@ -51,13 +51,24 @@ export const getAdminOverview = asyncHandler(async (req, res) => {
 
 export const getAdminLoginsByDay = asyncHandler(async (req, res) => {
   const days = req.query.days === '7' ? 7 : 30;
-  const from = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const today = new Date();
+  const from = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  from.setUTCDate(from.getUTCDate() - days + 1);
+  const until = new Date(from);
+  until.setUTCDate(until.getUTCDate() + days);
   const items = await AuditLog.aggregate([
-    { $match: { action: { $regex: /auth\.login|login/i }, createdAt: { $gte: from } } },
+    { $match: { action: { $regex: /auth\.login|login/i }, createdAt: { $gte: from, $lt: until } } },
     { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, logins: { $sum: 1 } } },
     { $sort: { _id: 1 } }
   ]);
-  sendSuccess(res, items);
+  const loginsByDay = new Map(items.map((item) => [item._id, item.logins]));
+  const dailyItems = Array.from({ length: days }, (_, index) => {
+    const date = new Date(from);
+    date.setUTCDate(from.getUTCDate() + index);
+    const day = date.toISOString().slice(0, 10);
+    return { _id: day, logins: loginsByDay.get(day) ?? 0 };
+  });
+  sendSuccess(res, dailyItems);
 });
 
 export const getAdminUsersByRole = asyncHandler(async (req, res) => {
