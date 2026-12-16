@@ -10,7 +10,7 @@ Dashboard theo dõi repository, workflow, workflow run, job và step của GitHu
 - Đồng bộ lịch sử commit trên nhánh mặc định của các repository đã kết nối, kể cả commit chưa chạy workflow.
 - Lọc thống kê workflow theo repository.
 - Theo dõi thống kê và lịch sử chạy workflow trên dashboard.
-- Nhận sự kiện GitHub webhook cho `workflow_run` và `workflow_job`.
+- Nhận sự kiện GitHub webhook cho `push`, `workflow_run` và `workflow_job`.
 - Trang quản trị tổng hợp, phân quyền Admin/Viewer, quản lý repository được giám sát, quy tắc/lịch sử cảnh báo trong ứng dụng và nhật ký hoạt động.
 - Dashboard và danh sách workflow run tự làm mới mỗi 15 giây; trạng thái mới được cập nhật từ GitHub webhook.
 
@@ -27,7 +27,7 @@ Yêu cầu: Docker Desktop, GitHub token có quyền đọc metadata, nội dung
 
 2. Tạo GitHub OAuth App trong **Settings → Developer settings → OAuth Apps**:
    - Homepage URL: `http://localhost:5173`
-   - Authorization callback URL: `http://localhost:4000/api/auth/github/callback`
+   - Authorization callback URL: `http://localhost:5173/api/auth/github/callback`
 
 3. Cấu hình `.env` ở thư mục gốc:
    - `GITHUB_TOKEN`: token đọc các repository cần theo dõi.
@@ -70,7 +70,7 @@ Yêu cầu: Node.js 20+, MongoDB 7+ đang chạy, và GitHub OAuth App.
    Copy-Item frontend\.env.example frontend\.env
    ```
 
-2. Trong `backend\.env`, cấu hình `MONGODB_URI`, `GITHUB_TOKEN`, `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `GITHUB_OAUTH_ALLOWED_USERS` và `SESSION_SECRET`. Callback URL mặc định là `http://localhost:4000/api/auth/github/callback`.
+2. Trong `backend\.env`, cấu hình `MONGODB_URI`, `GITHUB_TOKEN`, `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `GITHUB_OAUTH_ALLOWED_USERS` và `SESSION_SECRET`. Đặt callback URL của GitHub OAuth App và `GITHUB_OAUTH_REDIRECT_URI` thành `http://localhost:5173/api/auth/github/callback`.
 
 3. Mở hai cửa sổ PowerShell riêng và chạy backend, frontend:
 
@@ -95,14 +95,14 @@ Yêu cầu: Node.js 20+, MongoDB 7+ đang chạy, và GitHub OAuth App.
 | `AUTH_MODE` | `github` để yêu cầu đăng nhập OAuth (mặc định); `none` để tắt OAuth. |
 | `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` | Thông tin GitHub OAuth App; chỉ cấu hình ở backend. |
 | `GITHUB_OAUTH_ALLOWED_USERS` | Username GitHub được phép đăng nhập, phân cách bằng dấu phẩy. |
-| `GITHUB_OAUTH_REDIRECT_URI` | OAuth callback URL; mặc định `http://localhost:4000/api/auth/github/callback`. |
+| `GITHUB_OAUTH_REDIRECT_URI` | OAuth callback URL; mặc định `http://localhost:5173/api/auth/github/callback`. Phải khớp với callback URL trong GitHub OAuth App. |
 | `SESSION_SECRET` | Khóa ký session cookie; dùng chuỗi ngẫu nhiên tối thiểu 32 ký tự. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Email và mật khẩu (14–256 ký tự) khởi tạo tài khoản Admin đầu tiên; chỉ dùng lúc MongoDB chưa có tài khoản Admin. |
 | `CLIENT_URL` | Origin frontend được backend cho phép gọi API. |
 | `API_KEY` | Khóa API tùy chọn khi chạy `AUTH_MODE=none`. |
 | `GITHUB_WEBHOOK_SECRET` | Secret xác thực chữ ký webhook. |
 | `SYNC_ON_START` | Đồng bộ khi backend khởi động (mặc định `true`); đặt `false` để tắt. Docker Compose đọc biến này từ `.env` gốc. |
-| `SYNC_INTERVAL_MINUTES` | Khoảng thời gian tự đồng bộ dữ liệu GitHub định kỳ (mặc định `15` phút); đặt giá trị không hợp lệ hoặc `0` để không chạy chu kỳ. |
+| `SYNC_INTERVAL_MINUTES` | Khoảng thời gian tự đồng bộ dữ liệu GitHub định kỳ theo phút (mặc định `0.1666667`, tương đương khoảng 10 giây); đặt giá trị không hợp lệ hoặc `0` để không chạy chu kỳ. |
 | `PORT` | Cổng backend; mặc định `4000`. |
 
 Không commit `.env`, GitHub token, OAuth client secret hoặc API key. Không dùng biến `VITE_*` làm bí mật: giá trị frontend được nhúng vào bundle và có thể xem từ trình duyệt.
@@ -132,7 +132,7 @@ Các endpoint tiêu biểu:
 | `GET` | `/api/jobs/:id` | Chi tiết job và steps. |
 | `GET` | `/api/statistics` | Thống kê workflow. |
 | `GET` | `/api/statistics?repository=owner/name` | Thống kê workflow theo repository trong 90 ngày gần nhất. |
-| `POST` | `/api/webhooks/github` | Nhận webhook `workflow_run` và `workflow_job`. |
+| `POST` | `/api/webhooks/github` | Nhận webhook `push`, `workflow_run` và `workflow_job`. |
 | `GET` | `/api/admin-auth/me` | Trạng thái đăng nhập cổng Admin riêng. |
 | `POST` | `/api/admin-auth/login` | Đăng nhập cổng Admin bằng email/mật khẩu. |
 | `POST` | `/api/admin-auth/logout` | Đăng xuất khỏi cổng Admin. |

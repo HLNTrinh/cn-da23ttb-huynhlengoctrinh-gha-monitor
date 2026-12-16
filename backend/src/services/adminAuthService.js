@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import bcrypt from 'bcryptjs';
 import AdminAccount from '../models/AdminAccount.js';
 
 const scrypt = promisify(scryptCallback);
@@ -23,15 +24,19 @@ function safeEqual(left, right) {
 }
 
 export async function hashAdminPassword(password) {
-  const salt = randomBytes(16);
-  const key = await scrypt(password, salt, 64);
-  return `scrypt$${salt.toString('base64url')}$${key.toString('base64url')}`;
+  return bcrypt.hash(password, 12);
 }
 
 export async function verifyAdminPassword(password, encodedHash) {
+  if (typeof encodedHash !== 'string' || typeof password !== 'string' || password.length > 256) {
+    return false;
+  }
+  if (/^\$2[aby]\$/.test(encodedHash)) {
+    return bcrypt.compare(password, encodedHash);
+  }
+
   const [algorithm, saltValue, keyValue] = encodedHash.split('$');
   if (algorithm !== 'scrypt' || !saltValue || !keyValue) return false;
-  if (typeof password !== 'string' || password.length > 256) return false;
   const salt = Buffer.from(saltValue, 'base64url');
   const expected = Buffer.from(keyValue, 'base64url');
   if (salt.length !== 16 || expected.length !== 64) return false;

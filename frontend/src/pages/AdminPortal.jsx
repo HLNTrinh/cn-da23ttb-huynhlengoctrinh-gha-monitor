@@ -2,21 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Admin from './Admin.jsx';
 import AdminLogin from './AdminLogin.jsx';
-import { useAuth } from '../auth/AuthContext.jsx';
+import AdminHeader from '../components/AdminHeader.jsx';
+import AdminSidebar from '../components/AdminSidebar.jsx';
 import { getAdminSession, logoutAdmin, getAlertHistory } from '../services/adminApi.js';
 import { Loading } from '../components/PageState.jsx';
 
-const adminNavigation = [
-  { id: 'overview', label: 'Tổng quan' },
-  { id: 'alerts', label: 'Cảnh báo' },
-  { id: 'repositories', label: 'Kho lưu trữ' },
-  { id: 'activity', label: 'Nhật ký hoạt động' },
-  { id: 'settings', label: 'Cài đặt hệ thống' }
-];
-
 export default function AdminPortal() {
   const navigate = useNavigate();
-  const { refreshSession } = useAuth();
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -59,8 +51,7 @@ export default function AdminPortal() {
   if (loading) return <Loading />;
   if (error) return <main className="admin-login-page"><div className="notice error-notice" role="alert">{error}</div></main>;
   if (!session?.authenticated) {
-    return <AdminLogin onSuccess={async (result) => {
-      await refreshSession();
+    return <AdminLogin onSuccess={(result) => {
       setSession(result);
       navigate('/admin', { replace: true });
     }} />;
@@ -69,77 +60,30 @@ export default function AdminPortal() {
   async function signOut() {
     await logoutAdmin();
     setSession({ authenticated: false, user: null });
-    await refreshSession();
   }
 
-  const activeTitle = adminNavigation.find((item) => item.id === activeSection)?.label ?? 'Tổng quan';
+  const activeTitle = {
+    overview: 'Tổng quan',
+    alerts: 'Cảnh báo',
+    repositories: 'Kho lưu trữ',
+    activity: 'Nhật ký hoạt động',
+    settings: 'Cài đặt hệ thống'
+  }[activeSection] ?? 'Tổng quan';
 
   return (
     <div className="app-shell admin-shell">
-      <aside className="sidebar admin-sidebar">
-        <a href="/admin" className="brand admin-brand">
-          <span>
-            Quản trị
-            <span
-              className="brand-light"
-              style={{
-                background: 'linear-gradient(90deg, #4f46e5, #2563eb)',
-                WebkitBackgroundClip: 'text',
-                backgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                color: '#2563eb', // dự phòng nếu trình duyệt không hỗ trợ
-                fontWeight: 700
-              }}
-            >
-              {' '}Hệ thống
-            </span>
-          </span>
-        </a>
-        <nav aria-label="Điều hướng quản trị">
-          {adminNavigation.map((item) => {
-            const isAlertItem = item.id === 'alerts';
-            return (
-              <button
-                className={`nav-link admin-nav-btn${activeSection === item.id ? ' active' : ''}`}
-                type="button"
-                key={item.id}
-                aria-current={activeSection === item.id ? 'page' : undefined}
-                onClick={() => setActiveSection(item.id)}
-              >
-                <span className="nav-text">{item.label}</span>
-                {isAlertItem && unreadAlertsCount > 0 && (
-                  <span className="admin-nav-badge-pill" title={`${unreadAlertsCount} cảnh báo chưa đọc`}>
-                    {unreadAlertsCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </aside>
+      <AdminSidebar
+        activeSection={activeSection}
+        unreadAlertsCount={unreadAlertsCount}
+        onNavigate={setActiveSection}
+      />
 
       <main className="main-area admin-main-area">
-        <header className="topbar admin-topbar">
-          <div>
-            <span className="breadcrumb">
-              <button
-                type="button"
-                className="breadcrumb-home-btn"
-                onClick={() => setActiveSection('overview')}
-              >
-                Cổng quản trị
-              </button>
-              <span>/</span>
-              {activeTitle}
-            </span>
-            <h1>{activeTitle}</h1>
-          </div>
-          <div className="admin-portal-actions">
-            <button className="button danger button-sm logout-btn" type="button" onClick={signOut}>
-              Đăng xuất
-            </button>
-          </div>
-        </header>
+        <AdminHeader
+          title={activeTitle}
+          onHome={() => setActiveSection('overview')}
+          onSignOut={signOut}
+        />
 
         <div className="page-content admin-portal-content">
           <Admin

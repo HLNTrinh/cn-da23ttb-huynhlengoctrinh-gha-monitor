@@ -1,6 +1,8 @@
 
 import { Router } from 'express';
 import adminMiddleware from '../middlewares/adminMiddleware.js';
+import { changeAdminPassword } from '../controllers/adminAuthController.js';
+import { getAdminSystemStatus } from '../controllers/adminSystemController.js';
 
 import {
   getAdminOverview,
@@ -35,6 +37,8 @@ router.use(adminMiddleware);
 
 // Tổng quan
 router.get('/overview', getAdminOverview);
+router.get('/system/status', getAdminSystemStatus);
+router.post('/account/change-password', changeAdminPassword);
 router.get('/logins-by-day', getAdminLoginsByDay);
 router.get('/users-by-role', getAdminUsersByRole);
 router.get('/alerts-by-day', getAdminAlertsByDay);

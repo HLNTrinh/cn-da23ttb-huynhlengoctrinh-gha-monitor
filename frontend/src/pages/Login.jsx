@@ -47,7 +47,7 @@ export default function Login({ configuration }) {
               <p>Thêm các biến sau vào file <code>.env</code> ở thư mục gốc, sau đó khởi động lại:</p>
               <ul>{configuration.missing.map((name) => <li key={name}><code>{name}</code></li>)}</ul>
               <p>Trong GitHub OAuth App, đặt Authorization callback URL thành:</p>
-              <code className="callback-url">http://localhost:4000/api/auth/github/callback</code>
+              <code className="callback-url">http://localhost:5173/api/auth/github/callback</code>
               <p className="muted">Chỉ các tài khoản trong <code>GITHUB_OAUTH_ALLOWED_USERS</code> mới được đăng nhập. Không chia sẻ Client Secret.</p>
             </div>
           )}

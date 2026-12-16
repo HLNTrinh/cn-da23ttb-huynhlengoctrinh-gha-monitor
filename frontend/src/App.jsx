@@ -37,27 +37,34 @@ function LoginRoute() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="login" element={<LoginRoute />} />
-          <Route path="admin" element={<AdminPortal />} />
-          <Route path="admin/login" element={<AdminPortal />} />
-          <Route element={<ProtectedLayout />}>
-            <Route element={<MainLayout />}>
-              <Route index element={<Dashboard />} />
-              <Route path="repositories" element={<Repositories />} />
-              <Route path="repositories/:fullName" element={<RepositoryDetail />} />
-              <Route path="workflows" element={<Workflows />} />
-              <Route path="workflows/:id" element={<WorkflowDetail />} />
-              <Route path="runs" element={<WorkflowRuns />} />
-              <Route path="runs/:id" element={<RunDetail />} />
-              <Route path="statistics" element={<Statistics />} />
-              <Route path="commits" element={<Commits />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
-          </Route>
-        </Routes>
-      </AuthProvider>
+      <Routes>
+        <Route path="/admin/*" element={<AdminPortal />} />
+        <Route path="/*" element={<DeveloperPortal />} />
+      </Routes>
     </BrowserRouter>
+  );
+}
+
+function DeveloperPortal() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="login" element={<LoginRoute />} />
+        <Route element={<ProtectedLayout />}>
+          <Route element={<MainLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="repositories" element={<Repositories />} />
+            <Route path="repositories/:fullName" element={<RepositoryDetail />} />
+            <Route path="workflows" element={<Workflows />} />
+            <Route path="workflows/:id" element={<WorkflowDetail />} />
+            <Route path="runs" element={<WorkflowRuns />} />
+            <Route path="runs/:id" element={<RunDetail />} />
+            <Route path="statistics" element={<Statistics />} />
+            <Route path="commits" element={<Commits />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Route>
+      </Routes>
+    </AuthProvider>
   );
 }

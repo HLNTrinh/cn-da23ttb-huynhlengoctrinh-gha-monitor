@@ -322,8 +322,9 @@ async function syncCommitHistoryForRepository(octokit, repository) {
       sha: repository.defaultBranch,
       per_page: perPage
     });
-  } catch (err) {
-    if (err.status === 401) {
+  } catch (error) {
+    if (error.status === 409) return 0;
+    if (error.status === 401) {
       const fallbackOctokit = getOctokit(true);
       try {
         commits = await fallbackOctokit.paginate(fallbackOctokit.repos.listCommits, {
@@ -332,14 +333,13 @@ async function syncCommitHistoryForRepository(octokit, repository) {
           sha: repository.defaultBranch,
           per_page: perPage
         });
-      } catch (commitErr) {
-        logger.warn(`Không thể lấy commit cho ${repository.fullName}: ${commitErr.message}`);
+      } catch (fallbackError) {
+        logger.warn(`Không thể lấy commit cho ${repository.fullName}: ${fallbackError.message}`);
       }
     } else {
-      logger.warn(`Không thể lấy commit cho ${repository.fullName}: ${err.message}`);
+      logger.warn(`Không thể lấy commit cho ${repository.fullName}: ${error.message}`);
     }
   }
-
   const latestRuns = await WorkflowRun.find({ repository: repository._id })
     .sort({ updatedAtGitHub: -1, createdAt: -1 })
     .select('githubId commitSha')
@@ -406,6 +406,59 @@ export async function syncAll() {
     results.push(await syncRepository(repository.fullName));
   }
   return results;
+}
+
+export async function upsertWebhookCommits(payload) {
+  const repoData = payload.repository;
+  const branchPrefix = 'refs/heads/';
+  if (!repoData || payload.deleted || !payload.ref?.startsWith(branchPrefix)) return null;
+
+  const branch = payload.ref.slice(branchPrefix.length);
+  if (!branch) return null;
+
+  const repository = await saveRepository(repoData);
+  if (repository.monitoringEnabled === false) return null;
+
+  const commits = [...(Array.isArray(payload.commits) ? payload.commits : [])];
+  if (payload.head_commit?.id && !commits.some((commit) => commit.id === payload.head_commit.id)) {
+    commits.push(payload.head_commit);
+  }
+  const validCommits = commits.filter((commit) => typeof commit.id === 'string' && commit.id);
+  if (!validCommits.length) return null;
+
+  const commitShas = validCommits.map((commit) => commit.id);
+  const latestRuns = await WorkflowRun.find({
+    repository: repository._id,
+    commitSha: { $in: commitShas }
+  })
+    .sort({ updatedAtGitHub: -1, createdAt: -1 })
+    .select('githubId commitSha')
+    .lean();
+  const latestRunBySha = new Map();
+  for (const run of latestRuns) {
+    if (!latestRunBySha.has(run.commitSha)) latestRunBySha.set(run.commitSha, run);
+  }
+
+  await Commit.bulkWrite(validCommits.map((commit) => ({
+    updateOne: {
+      filter: { repository: repository._id, sha: commit.id },
+      update: {
+        $set: {
+          branch,
+          message: commit.message ?? '',
+          author: commit.author?.username ?? commit.author?.name ?? '',
+          committedAt: commit.timestamp,
+          htmlUrl: `https://github.com/${repoData.full_name}/commit/${commit.id}`,
+          workflowRun: latestRunBySha.get(commit.id)?._id ?? null
+        }
+      },
+      upsert: true
+    }
+  })), { ordered: false });
+
+  repository.lastSyncedAt = new Date();
+  await repository.save();
+  return { repository: repository.fullName, commitCount: validCommits.length };
 }
 
 export async function upsertWebhookRun(payload) {

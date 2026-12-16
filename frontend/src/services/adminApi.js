@@ -22,11 +22,14 @@ export const logoutAdmin = async () => {
 };
 
 export const changeAdminPassword = async (data) => {
-  return request('/admin-auth/change-password', {
+  return request('/admin/account/change-password', {
     method: 'POST',
     body: JSON.stringify(data)
   });
 };
+
+export const getAdminSystemStatus = async () =>
+  request('/admin/system/status');
 
 // ==============================
 // ADMIN OVERVIEW

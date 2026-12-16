@@ -21,7 +21,7 @@ export function getAuthConfiguration() {
 
 export function getOAuthRedirectUri() {
   return process.env.GITHUB_OAUTH_REDIRECT_URI
-    ?? `http://localhost:${process.env.PORT ?? 4000}/api/auth/github/callback`;
+    ?? 'http://localhost:5173/api/auth/github/callback';
 }
 
 export function getFrontendUrl() {

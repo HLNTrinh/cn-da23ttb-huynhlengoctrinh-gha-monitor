@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorState, Loading } from '../components/PageState.jsx';
 import RunStatus from '../components/RunStatus.jsx';
 import {
@@ -85,9 +85,12 @@ export default function Commits() {
   const [loading, setLoading] = useState(true);
   const [chartsLoading, setChartsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [refreshError, setRefreshError] = useState('');
   const [exporting, setExporting] = useState(false);
   const [comparePrevious, setComparePrevious] = useState(false);
   const [selectedRadarRepos, setSelectedRadarRepos] = useState([]);
+  const listRequestId = useRef(0);
+  const listRequestInProgress = useRef(false);
 
   const dates = useMemo(() => getRangeDates(timeRange, customFrom, customTo), [timeRange, customFrom, customTo]);
   const filters = useMemo(() => ({
@@ -117,25 +120,45 @@ export default function Commits() {
     setPage(1);
   }, [selectedRepository, timeRange, selectedAuthor, selectedBranch, ciResult, unlinkedOnly, searchFilter, customFrom, customTo, pageSize]);
 
-  const loadList = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const loadList = useCallback(async (background = false) => {
+    if (background && listRequestInProgress.current) return;
+    const requestId = ++listRequestId.current;
+    listRequestInProgress.current = true;
+    if (!background) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const result = await getCommits(page, pageSize, selectedRepository, {
         ...filters,
         sort: sortOrder,
         sortBy: sortBy === 'time' ? 'committedAt' : sortBy
       });
+      if (requestId !== listRequestId.current) return;
       setData(result);
+      setRefreshError('');
     } catch (cause) {
-      setError(cause.message || 'Không thể tải lịch sử commit.');
+      if (requestId !== listRequestId.current) return;
+      const message = cause.message || 'Không thể tải lịch sử commit.';
+      if (background) setRefreshError(message);
+      else setError(message);
     } finally {
-      setLoading(false);
+      if (requestId === listRequestId.current) {
+        listRequestInProgress.current = false;
+        if (!background) setLoading(false);
+      }
     }
   }, [page, pageSize, selectedRepository, filters, sortOrder, sortBy]);
 
   useEffect(() => {
     loadList();
+  }, [loadList]);
+
+  useEffect(() => {
+    const refreshTimer = setInterval(() => {
+      loadList(true);
+    }, 5000);
+    return () => clearInterval(refreshTimer);
   }, [loadList]);
 
   useEffect(() => {
@@ -338,7 +361,7 @@ export default function Commits() {
           </div>
         </div>
 
-        {error && <ErrorState message={error} />}
+        {(error || refreshError) && <ErrorState message={error || refreshError} />}
         {loading ? <Loading /> : !data?.items?.length ? (
           <div className="empty-state">Không có commit trong khoảng thời gian này.</div>
         ) : (

@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { upsertWebhookRun } from './githubService.js';
+import { upsertWebhookCommits, upsertWebhookRun } from './githubService.js';
 
 export function isValidSignature(rawBody, signature) {
   const secret = process.env.GITHUB_WEBHOOK_SECRET;
@@ -11,6 +11,7 @@ export function isValidSignature(rawBody, signature) {
 }
 
 export async function processWebhook(event, payload) {
+  if (event === 'push') return upsertWebhookCommits(payload);
   if (!['workflow_run', 'workflow_job'].includes(event)) return null;
   return upsertWebhookRun(payload);
 }

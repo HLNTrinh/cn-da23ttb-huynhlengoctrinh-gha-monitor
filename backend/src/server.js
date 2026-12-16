@@ -14,19 +14,23 @@ if (adminAccountState === 'missing-config') {
 const server = app.listen(port, () => logger.info(`API listening on port ${port}`));
 
 if (process.env.SYNC_ON_START !== 'false') {
-  syncAll().catch((error) => logger.error('Initial GitHub sync failed', error));
+  let syncInProgress = false;
+  const runSync = (errorMessage) => {
+    if (syncInProgress) return;
+    syncInProgress = true;
+    syncAll()
+      .catch((error) => logger.error(errorMessage, error))
+      .finally(() => {
+        syncInProgress = false;
+      });
+  };
 
-  const intervalMinutes = Number.parseInt(process.env.SYNC_INTERVAL_MINUTES ?? '15', 10);
+  runSync('Initial GitHub sync failed');
+
+  const intervalMinutes = Number(process.env.SYNC_INTERVAL_MINUTES ?? '0.1666667');
   if (Number.isFinite(intervalMinutes) && intervalMinutes > 0) {
-    let syncInProgress = false;
     const syncTimer = setInterval(() => {
-      if (syncInProgress) return;
-      syncInProgress = true;
-      syncAll()
-        .catch((error) => logger.error('Scheduled GitHub sync failed', error))
-        .finally(() => {
-          syncInProgress = false;
-        });
+      runSync('Scheduled GitHub sync failed');
     }, intervalMinutes * 60 * 1000);
     syncTimer.unref();
   } else {

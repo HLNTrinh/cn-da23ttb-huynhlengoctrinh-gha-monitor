@@ -17,7 +17,10 @@ Mọi response REST có dạng `{ "success": true, "data": ... }`; lỗi có `su
 | GET | `/api/jobs/run/:runId` | Jobs của một run |
 | GET | `/api/jobs/:id` | Job và các step |
 | GET | `/api/statistics` | Tổng hợp 90 ngày gần nhất |
+| GET | `/api/admin/system/status` | Trạng thái API, MongoDB, GitHub và lần đồng bộ gần nhất (yêu cầu phiên Admin) |
+| POST | `/api/admin/account/change-password` | Đổi mật khẩu Admin (yêu cầu phiên Admin; nhận `currentPassword`, `newPassword`) |
 | GET | `/api/admin/activity` | Nhật ký quản trị có phân trang; hỗ trợ `from`, `to`, `actor`, `action` (`login`, `create`, `update`, `delete`, `sync`) và `targetType` (`repository`, `account`) |
 
 `limit` của danh sách run được giới hạn tối đa 100. Các ID nội bộ trong đường dẫn là MongoDB ObjectId.
 Nhật ký quản trị yêu cầu phiên đăng nhập Admin; `from` và `to` nhận ngày `YYYY-MM-DD` hoặc thời điểm UTC ISO 8601. Giao diện hỗ trợ xem chi tiết và xuất CSV theo bộ lọc hiện tại.
+Các API quản trị yêu cầu cookie phiên Admin. Lỗi đổi mật khẩu và trạng thái hệ thống trả `success: false`, `code` và `message` tiếng Việt; response trạng thái không chứa token hoặc giá trị biến môi trường.
