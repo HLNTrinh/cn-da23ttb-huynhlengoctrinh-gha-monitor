@@ -62,35 +62,7 @@ export async function syncRepositories() {
   }
 
   for (const repo of data) {
-    let workflows = [];
-    try {
-      workflows = await octokit.paginate(octokit.actions.listRepoWorkflows, {
-        owner: repo.owner.login,
-        repo: repo.name,
-        per_page: perPage
-      });
-    } catch (workflowErr) {
-      if (workflowErr.status === 401) {
-        octokit = getOctokit(true);
-        try {
-          workflows = await octokit.paginate(octokit.actions.listRepoWorkflows, {
-            owner: repo.owner.login,
-            repo: repo.name,
-            per_page: perPage
-          });
-        } catch {
-          workflows = [];
-        }
-      }
-    }
-
-    if (!workflows || workflows.length === 0) {
-      await Repository.updateOne({ githubId: repo.id }, { $set: { enabled: false } });
-      continue;
-    }
-
     const repository = await saveRepository(repo);
-    await saveWorkflows(workflows, repository);
     if (repository.monitoringEnabled !== false) repositories.push(repository);
   }
   return repositories;
@@ -253,14 +225,6 @@ export async function syncRepository(fullName) {
     }
   }
 
-  if (workflowData.length === 0) {
-    repository.enabled = false;
-    await repository.save();
-    const error = new Error(`Repository does not contain any GitHub Actions workflows: ${fullName}`);
-    error.status = 404;
-    throw error;
-  }
-
   let runData;
   try {
     const res = await octokit.actions.listWorkflowRunsForRepo({
@@ -278,12 +242,14 @@ export async function syncRepository(fullName) {
         per_page: perPage
       });
       runData = res.data;
+    } else if (err.status === 404) {
+      runData = { workflow_runs: [] };
     } else {
       throw err;
     }
   }
 
-  const workflows = await saveWorkflows(workflowData, repository);
+  const workflows = await saveWorkflows(workflowData ?? [], repository);
   const workflowsById = new Map(workflows.map((workflow) => [workflow.githubId, workflow]));
 
   for (const run of runData.workflow_runs) {

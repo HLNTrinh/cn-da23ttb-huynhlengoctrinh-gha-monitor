@@ -5,7 +5,6 @@ import {
   CommitBarChart,
   CommitRepoChart,
   CommitLineChart,
-  CommitRadarChart,
   CommitSparkline,
   CommitStackedBarChart
 } from '../components/CommitCharts.jsx';
@@ -50,16 +49,11 @@ function getRangeDates(range, customFrom, customTo) {
   return days ? { since: new Date(now.getTime() - days * 86400000).toISOString(), until: now.toISOString() } : {};
 }
 
-function Trend({ value }) {
-  const direction = value > 0 ? 'up' : value < 0 ? 'down' : 'neutral';
-  return <span className={`commit-trend ${direction}`}>{value > 0 ? '↑' : value < 0 ? '↓' : '→'} {Math.abs(value || 0)}% so kỳ trước</span>;
-}
-
-function CommitKpi({ label, value, detail, points, trend = 0 }) {
+function CommitKpi({ label, value, detail, points }) {
   return (
     <article className="commit-kpi">
       <div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>
-      <div className="commit-kpi-bottom"><CommitSparkline points={points} /><Trend value={trend} /></div>
+      <div className="commit-kpi-bottom"><CommitSparkline points={points} /></div>
     </article>
   );
 }
@@ -87,8 +81,6 @@ export default function Commits() {
   const [error, setError] = useState('');
   const [refreshError, setRefreshError] = useState('');
   const [exporting, setExporting] = useState(false);
-  const [comparePrevious, setComparePrevious] = useState(false);
-  const [selectedRadarRepos, setSelectedRadarRepos] = useState([]);
   const listRequestId = useRef(0);
   const listRequestInProgress = useRef(false);
 
@@ -170,9 +162,6 @@ export default function Commits() {
       : dates.since || new Date(Date.now() - (timeRange === 'custom' ? 90 : chartDays) * 86400000).toISOString();
     const chartTo = dates.until || new Date().toISOString();
     const chartFilters = { ...filters, since: chartFrom, until: chartTo };
-    const previousFrom = timeRange === 'all' ? '' : new Date(new Date(chartFrom).getTime() - (new Date(chartTo).getTime() - new Date(chartFrom).getTime())).toISOString();
-    const previousFilters = previousFrom ? { ...chartFilters, since: previousFrom, until: chartFrom } : {};
-    const radarRepos = selectedRadarRepos.length ? selectedRadarRepos : (selectedRepository ? [selectedRepository] : []);
     const tasks = Promise.all([
       getCommitAnalytics('summary', chartFilters),
       getCommitAnalytics('by-day', { ...chartFilters,       since: new Date(Date.now() - (timeRange === '7d' ? 6 : timeRange === '30d' ? 29 : timeRange === '180d' ? 179 : 89) * 86400000).toISOString() }),
@@ -180,9 +169,7 @@ export default function Commits() {
       getCommitAnalytics('by-repo', chartFilters),
       getCommitAnalytics('ci-result-by-day', chartFilters),
       getCommitAnalytics('ci-latency', chartFilters),
-      getCommitAnalytics('radar', { ...chartFilters, repositories: radarRepos.join(','), since: chartFrom, until: chartTo }),
       getCommitAnalytics('branches', { ...chartFilters, branch: '' }),
-      previousFrom ? getCommitAnalytics('summary', previousFilters) : Promise.resolve(null),
       getCommitAnalytics('by-day', {
         ...filters,
         since: new Date(Date.now() - 13 * 86400000).toISOString(),
@@ -198,18 +185,16 @@ export default function Commits() {
         byRepo: result[3],
         ciByDay: result[4],
         latency: result[5],
-        radar: result[6],
-        previousSummary: result[8],
-        sparkline: result[9]
+        sparkline: result[7]
       });
-      setBranches(result[7]);
+      setBranches(result[6]);
     }).catch((cause) => {
       if (active) setError(cause.message || 'Không thể tải biểu đồ commit.');
     }).finally(() => {
       if (active) setChartsLoading(false);
     });
     return () => { active = false; };
-  }, [filters, timeRange, selectedRadarRepos, selectedRepository]);
+  }, [filters, timeRange]);
 
   const authors = analytics?.byAuthor ?? [];
   const branchOptions = branches;
@@ -219,10 +204,6 @@ export default function Commits() {
   const sparkline = analytics?.sparkline ?? [];
   const runSuccessRate = analytics?.summary?.linkedSuccessRate ?? 0;
   const currentSummary = analytics?.summary;
-  const previousSummary = analytics?.previousSummary;
-  const percentTrend = (current, previous) => previous
-    ? Math.round(((current - previous) / Math.max(1, previous)) * 100)
-    : 0;
 
   function sortColumn(next) {
     if (sortBy === next) setSortOrder((current) => current === 'desc' ? 'asc' : 'desc');
@@ -259,10 +240,10 @@ export default function Commits() {
       </section>
 
       <section className="commit-kpi-grid" aria-label="Thống kê commit">
-        <CommitKpi label="Tổng lượt commit" value={currentSummary?.total ?? total} detail="Trong bộ lọc hiện tại" points={sparkline} trend={percentTrend(currentSummary?.total ?? 0, previousSummary?.total ?? 0)} />
-        <CommitKpi label="Tác giả hoạt động" value={currentSummary?.authors ?? 0} detail="Tác giả duy nhất" points={sparkline} trend={percentTrend(currentSummary?.authors ?? 0, previousSummary?.authors ?? 0)} />
-        <CommitKpi label="CI thành công" value={`${runSuccessRate.toFixed(1)}%`} detail="Trong commit có lượt chạy" points={sparkline} trend={percentTrend(runSuccessRate, previousSummary?.linkedSuccessRate ?? 0)} />
-        <CommitKpi label="Thời gian phản hồi CI" value={formatDuration(analytics?.summary?.averageLatencySeconds)} detail="Commit đến workflow hoàn tất" points={sparkline} trend={percentTrend(analytics?.summary?.averageLatencySeconds ?? 0, previousSummary?.averageLatencySeconds ?? 0)} />
+        <CommitKpi label="Tổng lượt commit" value={currentSummary?.total ?? total} detail="Trong bộ lọc hiện tại" points={sparkline} />
+        <CommitKpi label="Tác giả hoạt động" value={currentSummary?.authors ?? 0} detail="Tác giả duy nhất" points={sparkline} />
+        <CommitKpi label="CI thành công" value={`${runSuccessRate.toFixed(1)}%`} detail="Trong commit có lượt chạy" points={sparkline} />
+        <CommitKpi label="Thời gian phản hồi CI" value={formatDuration(analytics?.summary?.averageLatencySeconds)} detail="Commit đến workflow hoàn tất" points={sparkline} />
       </section>
 
       <section className="commit-chart-grid" aria-label="Biểu đồ lịch sử commit">
@@ -275,34 +256,6 @@ export default function Commits() {
         <CommitStackedBarChart data={analytics?.ciByDay ?? []} loading={chartsLoading} />
         <CommitLineChart data={analytics?.latency ?? []} loading={chartsLoading} />
       </section>
-
-      <section className="commit-radar-controls">
-        <div>
-          <strong>So sánh nhịp độ phát triển</strong>
-          <span>Chọn tối đa 3 kho lưu trữ</span>
-        </div>
-        <div className="commit-radar-repo-select">
-          {repositories.slice(0, 12).map((repo) => {
-            const checked = selectedRadarRepos.includes(repo.fullName);
-            return (
-              <button
-                type="button"
-                key={repo._id}
-                className={checked ? 'selected' : ''}
-                onClick={() => setSelectedRadarRepos((current) => {
-                  if (current.includes(repo.fullName)) return current.filter((name) => name !== repo.fullName);
-                  if (current.length >= 3) return current;
-                  return [...current, repo.fullName];
-                })}
-              >
-                {repo.fullName}
-              </button>
-            );
-          })}
-        </div>
-        <label><input type="checkbox" checked={comparePrevious} onChange={(event) => setComparePrevious(event.target.checked)} />So với kỳ trước</label>
-      </section>
-      <CommitRadarChart data={analytics?.radar} loading={chartsLoading} compare={comparePrevious} onCompareChange={setComparePrevious} />
 
       <section className="panel commit-table-panel">
         <div className="panel-heading">

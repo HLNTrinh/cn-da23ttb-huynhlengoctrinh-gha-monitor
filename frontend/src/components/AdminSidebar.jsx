@@ -5,6 +5,7 @@ const navigation = [
   { id: 'overview', label: 'Tổng quan' },
   { id: 'alerts', label: 'Cảnh báo' },
   { id: 'repositories', label: 'Kho lưu trữ' },
+  { id: 'teams', label: 'Nhóm và thành viên' },
   { id: 'activity', label: 'Nhật ký hoạt động' },
   { id: 'settings', label: 'Cài đặt hệ thống' }
 ];

@@ -28,17 +28,17 @@ Yêu cầu: Docker Desktop, GitHub token có quyền đọc metadata, nội dung
 2. Tạo GitHub OAuth App trong **Settings → Developer settings → OAuth Apps**:
    - Homepage URL: `http://localhost:5173`
    - Authorization callback URL: `http://localhost:5173/api/auth/github/callback`
+   - Trên Codespaces, thay `localhost:5173` bằng URL cổng 5173 trong tab **Ports**.
 
 3. Cấu hình `.env` ở thư mục gốc:
    - `GITHUB_TOKEN`: token đọc các repository cần theo dõi.
    - `GITHUB_OAUTH_ALLOWED_USERS`: username GitHub được phép đăng nhập.
+   - `GITHUB_OAUTH_REDIRECT_URI`: callback URL chính xác đã đăng ký trong OAuth App.
+   - `CLIENT_URL`: origin của frontend (trên Codespaces là URL cổng 5173).
    - `SESSION_SECRET`: chuỗi ngẫu nhiên tối thiểu 32 ký tự.
    - `ADMIN_EMAIL` và `ADMIN_PASSWORD`: tài khoản email/mật khẩu riêng cho trang Admin (mật khẩu tối thiểu 14 ký tự).
 
-4. Cấu hình `backend\.env`:
-   - `GITHUB_OAUTH_CLIENT_ID` và `GITHUB_OAUTH_CLIENT_SECRET` của OAuth App.
-   - Kiểm tra `GITHUB_OAUTH_ALLOWED_USERS` và `SESSION_SECRET` đã được đặt. Giá trị trong `.env` gốc sẽ được Docker Compose truyền vào backend.
-   - Khi chạy cục bộ không dùng Docker, đặt `ADMIN_EMAIL` và `ADMIN_PASSWORD` trong `backend\.env`. Hãy dùng mật khẩu ngẫu nhiên và không commit file `.env`.
+4. Cấu hình `GITHUB_OAUTH_CLIENT_ID` và `GITHUB_OAUTH_CLIENT_SECRET` trong `backend\.env`. Khi chạy cục bộ không dùng Docker, các biến còn lại cũng cần được cấu hình trong `backend\.env`. Hãy dùng mật khẩu ngẫu nhiên và không commit file `.env`.
 
 5. Tải image từ Docker Hub và khởi động ứng dụng:
 
@@ -47,7 +47,7 @@ Yêu cầu: Docker Desktop, GitHub token có quyền đọc metadata, nội dung
    docker compose up -d
    ```
 
-6. Mở <http://localhost:5173> và đăng nhập bằng GitHub. Backend tự đồng bộ kho lưu trữ, quy trình, lượt chạy và commit khi khởi động; webhook tiếp tục cập nhật trạng thái mới.
+6. Mở URL frontend (trên Codespaces, dùng URL cổng 5173 trong tab **Ports**) và đăng nhập bằng GitHub. Backend tự đồng bộ kho lưu trữ, quy trình, lượt chạy và commit khi khởi động; webhook tiếp tục cập nhật trạng thái mới.
 
 Frontend: <http://localhost:5173> · Backend health check: <http://localhost:4000/api/health>
 

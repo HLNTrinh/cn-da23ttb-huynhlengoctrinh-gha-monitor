@@ -109,6 +109,11 @@ router.get('/github/callback', async (req, res) => {
     });
     const tokenData = await tokenResponse.json();
     if (!tokenResponse.ok || typeof tokenData.access_token !== 'string') {
+      logger.warn('GitHub OAuth credential exchange failed', {
+        status: tokenResponse.status,
+        error: tokenData.error,
+        errorDescription: tokenData.error_description
+      });
       return res.redirect(`${frontendUrl}/login?error=oauth_exchange_failed`);
     }
 

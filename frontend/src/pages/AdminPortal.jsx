@@ -66,6 +66,7 @@ export default function AdminPortal() {
     overview: 'Tổng quan',
     alerts: 'Cảnh báo',
     repositories: 'Kho lưu trữ',
+    teams: 'Nhóm và thành viên',
     activity: 'Nhật ký hoạt động',
     settings: 'Cài đặt hệ thống'
   }[activeSection] ?? 'Tổng quan';

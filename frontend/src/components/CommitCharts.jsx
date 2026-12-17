@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import {
   Bar,
   BarChart as RechartsBarChart,
@@ -6,18 +5,11 @@ import {
   Legend,
   Line,
   LineChart as RechartsLineChart,
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart as RechartsRadarChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis
 } from 'recharts';
-
-const palette = ['#2563eb', '#f97316', '#7c3aed', '#64748b', '#0891b2', '#a855f7'];
 
 function ChartFrame({ title, description, children, loading, empty }) {
   return (
@@ -107,71 +99,6 @@ export function CommitLineChart({ data = [], loading = false }) {
         </ResponsiveContainer>
       </div>
     </ChartFrame>
-  );
-}
-
-export function CommitRadarChart({ data, loading = false, compare = false, onCompareChange }) {
-  const chartData = useMemo(() => (data?.axes || []).map((axis) => ({
-    axis: axis.label,
-    axisKey: axis.key,
-    formula: axis.formula,
-    rawCurrent: data.series?.map((item) => item.current) ?? [],
-    ...(data.series || []).reduce((result, item, index) => {
-      result[`repo${index}`] = item.current?.score?.[axis.key] ?? 0;
-      result[`previous${index}`] = item.previous?.score?.[axis.key] ?? 0;
-      return result;
-    }, {})
-  })), [data]);
-  const average = data?.series?.length
-    ? Math.round(data.series.reduce((sum, item) => sum + (item.current?.total ?? 0), 0) / data.series.length)
-    : 0;
-  return (
-    <section className="panel commit-chart-panel commit-radar-panel" aria-label="Nhịp độ phát triển">
-      <div className="panel-heading">
-        <div><h2>Nhịp độ phát triển</h2><p className="muted">Điểm tổng thể chuẩn hóa từ 0 đến 100.</p></div>
-        <label className="commit-compare-toggle"><input type="checkbox" checked={compare} onChange={(event) => onCompareChange(event.target.checked)} />So với kỳ trước</label>
-      </div>
-      {loading ? <div className="commit-chart-skeleton" /> : !chartData.length ? (
-        <div className="empty-state">Không có commit trong khoảng thời gian này.</div>
-      ) : (
-        <div className="commit-radar-wrap">
-          <div className="commit-radar-score">{average}<small>điểm</small></div>
-          <div className="commit-chart-svg">
-            <ResponsiveContainer width="100%" height={360}>
-              <RechartsRadarChart data={chartData} outerRadius="70%">
-                <PolarGrid />
-                <PolarAngleAxis dataKey="axis" tick={{ fill: '#52647d', fontSize: 11 }} />
-                <PolarRadiusAxis domain={[0, 100]} tickCount={6} tick={{ fill: '#94a3b8', fontSize: 10 }} />
-                <Tooltip formatter={(value, name, item) => {
-                  const seriesIndex = Number(String(item.dataKey).replace('repo', '').replace('previous', '')) || 0;
-                  const raw = item.dataKey.startsWith('previous')
-                    ? data.series?.[seriesIndex]?.previous
-                    : data.series?.[seriesIndex]?.current;
-                  const axisKey = item.payload.axisKey;
-                  const actual = axisKey === 'frequency'
-                    ? `${(raw?.total ?? 0) / Math.max(1, raw?.days ?? 1)} commit/ngày`
-                    : axisKey === 'regularity'
-                      ? `${raw?.activeDays ?? 0}/${raw?.days ?? 0} ngày có commit`
-                      : axisKey === 'ciCoverage'
-                        ? `${raw?.linked ?? 0}/${raw?.total ?? 0} commit có CI`
-                        : axisKey === 'buildSuccess'
-                          ? `${raw?.successful ?? 0}/${raw?.linked ?? 0} lượt CI thành công`
-                          : `${Math.round(raw?.averageLatencySeconds ?? 0)} giây trung bình`;
-                  return [`${value}/100 · ${actual} · ${item.payload.formula}`, name];
-                }} />
-                {(data.series || []).slice(0, 3).map((item, index) => (
-                  <Radar key={item.repository} name={item.repository} dataKey={`repo${index}`} stroke={palette[index]} fill={palette[index]} fillOpacity={0.18} strokeWidth={2} dot />
-                ))}
-                {compare && (data.series || []).slice(0, 3).map((item, index) => (
-                  <Radar key={`previous-${item.repository}`} name={`${item.repository} · kỳ trước`} dataKey={`previous${index}`} stroke={palette[index]} fill={palette[index]} fillOpacity={0.04} strokeDasharray="5 4" strokeWidth={1.5} />
-                ))}
-                <Legend />
-              </RechartsRadarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
-    </section>
   );
 }
 

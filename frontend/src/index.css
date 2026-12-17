@@ -269,178 +269,9 @@ button { cursor: pointer; }
   color: #7b8799;
   text-align: center;
 }
-.radar-filter-panel {
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  margin: 0 0 20px;
-  padding: 14px 16px;
-  border: 1px solid #e6ebf3;
-  border-radius: 11px;
-  background: #fff;
-}
-.radar-filter-panel label {
-  display: grid;
-  gap: 6px;
-  color: #64748b;
-  font-size: 13px;
-  font-weight: 700;
-}
-.radar-filter-panel select {
-  min-width: 160px;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid #dfe6f0;
-  border-radius: 8px;
-  background: #fff;
-  color: #1e293b;
-}
-.radar-workflow-filter {
-  display: grid;
-  gap: 6px;
-  color: #64748b;
-  font-size: 13px;
-  font-weight: 700;
-}
-.radar-workflow-filter div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.radar-workflow-filter button {
-  border: 1px solid #dfe6f0;
-  border-radius: 999px;
-  background: #fff;
-  color: #52647d;
-  padding: 7px 10px;
-  font-size: 12px;
-}
-.radar-workflow-filter button.selected {
-  border-color: #2563eb;
-  background: #edf4ff;
-  color: #236bd0;
-}
-.radar-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: 18px;
-  align-items: center;
-  padding: 10px 18px 18px;
-}
-.radar-chart-wrap {
-  min-width: 0;
-  position: relative;
-}
-.radar-score-table {
-  border: 1px solid #edf0f5;
-  border-radius: 10px;
-  overflow: hidden;
-}
-.radar-score-heading,
-.radar-score-row {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 48px;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 0;
-  border-bottom: 1px solid #edf0f5;
-  background: #fff;
-  color: #52647d;
-  text-align: left;
-}
-.radar-score-heading {
-  background: #f8fafc;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 700;
-}
-.radar-score-row:last-child {
-  border-bottom: 0;
-}
-.radar-score-row.hidden {
-  opacity: 0.55;
-}
-.radar-score-row .rank {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #edf4ff;
-  color: #2563eb;
-  font-size: 12px;
-  font-weight: 700;
-}
-.radar-score-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-}
-.radar-tooltip {
-  min-width: 180px;
-  display: grid;
-  gap: 6px;
-  padding: 10px;
-  border: 1px solid #dfe6f0;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 8px 22px rgba(30, 50, 78, 0.12);
-  color: #52647d;
-  font-size: 12px;
-}
-.radar-tooltip > strong {
-  color: #1e293b;
-}
-.radar-tooltip div {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px;
-}
-.radar-tooltip small {
-  grid-column: 1 / -1;
-  color: #94a3b8;
-}
-.radar-skeleton {
-  height: 390px;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-}
-.radar-skeleton div {
-  width: 300px;
-  height: 300px;
-  border-radius: 50%;
-  background: linear-gradient(90deg, #edf2f7 25%, #f8fafc 50%, #edf2f7 75%);
-  background-size: 200% 100%;
-  animation: radar-loading 1.2s infinite;
-}
-.radar-insufficient {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: center;
-  color: #94a3b8;
-  font-size: 12px;
-}
 @keyframes radar-loading {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
-}
-@media (max-width: 900px) {
-  .radar-layout {
-    grid-template-columns: 1fr;
-  }
-  .radar-filter-panel {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .radar-filter-panel select {
-    width: 100%;
-  }
 }
 
 .topbar-meta {
@@ -1655,7 +1486,6 @@ code { font: 14px ui-monospace, Consolas, monospace; color: #51627b; background:
 .commit-kpi-bottom {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   margin-top: 10px;
 }
@@ -1671,14 +1501,6 @@ code { font: 14px ui-monospace, Consolas, monospace; color: #51627b; background:
   border-radius: 3px 3px 0 0;
   background: #60a5fa;
 }
-.commit-trend {
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.commit-trend.up { color: #2563eb; }
-.commit-trend.down { color: #f97316; }
-.commit-trend.neutral { color: #94a3b8; }
 .commit-chart-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1763,71 +1585,6 @@ code { font: 14px ui-monospace, Consolas, monospace; color: #51627b; background:
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.commit-radar-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 0 0 12px;
-  padding: 14px 18px;
-  border: 1px solid #e5ebf3;
-  border-radius: 11px;
-  background: #fff;
-}
-.commit-radar-controls > div:first-child {
-  display: grid;
-  gap: 3px;
-}
-.commit-radar-controls > div:first-child strong { color: #1e293b; }
-.commit-radar-controls > div:first-child span { color: #94a3b8; font-size: 12px; }
-.commit-radar-repo-select {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.commit-radar-repo-select button {
-  border: 1px solid #dfe6f0;
-  border-radius: 999px;
-  padding: 6px 10px;
-  background: #fff;
-  color: #52647d;
-  font-size: 12px;
-}
-.commit-radar-repo-select button.selected {
-  border-color: #2563eb;
-  color: #1d4ed8;
-  background: #eff6ff;
-}
-.commit-radar-controls > label,
-.commit-compare-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #64748b;
-  font-size: 12px;
-}
-.commit-radar-wrap {
-  position: relative;
-  min-height: 380px;
-}
-.commit-radar-score {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 48%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  color: #2563eb;
-  font-size: 24px;
-  font-weight: 800;
-  text-align: center;
-  pointer-events: none;
-}
-.commit-radar-score small {
-  color: #94a3b8;
-  font-size: 10px;
 }
 .commit-chart-download {
   position: absolute;
@@ -2481,45 +2238,6 @@ button.admin-nav-btn.active .nav-icon {
 }
 .admin-health-panel {
   min-height: 420px;
-}
-.admin-radar-layout {
-  position: relative;
-  min-height: 330px;
-}
-.admin-radar-chart {
-  width: 100%;
-  height: 320px;
-}
-.admin-radar-score {
-  position: absolute;
-  left: 50%;
-  top: 56%;
-  z-index: 2;
-  transform: translate(-50%, -50%);
-  display: grid;
-  text-align: center;
-  pointer-events: none;
-}
-.admin-radar-score strong {
-  color: #2563eb;
-  font-size: 24px;
-}
-.admin-radar-score span {
-  color: #94a3b8;
-  font-size: 11px;
-}
-.admin-compare-toggle {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 700;
-}
-.admin-radar-download {
-  position: absolute;
-  right: 14px;
-  bottom: 10px;
 }
 .admin-activity-panel {
   min-height: 420px;

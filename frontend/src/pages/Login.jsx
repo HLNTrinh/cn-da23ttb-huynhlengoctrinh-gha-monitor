@@ -22,6 +22,7 @@ function GitHubMark({ className }) {
 export default function Login({ configuration }) {
   const [searchParams] = useSearchParams();
   const error = loginErrors[searchParams.get('error')];
+  const callbackUrl = `${window.location.origin}/api/auth/github/callback`;
 
   return (
     <main className="login-page">
@@ -44,10 +45,10 @@ export default function Login({ configuration }) {
           ) : (
             <div className="login-setup">
               <strong>Chưa cấu hình GitHub OAuth</strong>
-              <p>Thêm các biến sau vào file <code>.env</code> ở thư mục gốc, sau đó khởi động lại:</p>
+              <p>Với Docker Compose, cấu hình Client ID và Client Secret trong <code>backend/.env</code>; cấu hình các biến còn lại trong <code>.env</code> ở thư mục gốc, sau đó khởi động lại backend:</p>
               <ul>{configuration.missing.map((name) => <li key={name}><code>{name}</code></li>)}</ul>
-              <p>Trong GitHub OAuth App, đặt Authorization callback URL thành:</p>
-              <code className="callback-url">http://localhost:5173/api/auth/github/callback</code>
+              <p>Đặt <code>GITHUB_OAUTH_REDIRECT_URI</code> và Authorization callback URL trong GitHub OAuth App thành:</p>
+              <code className="callback-url">{callbackUrl}</code>
               <p className="muted">Chỉ các tài khoản trong <code>GITHUB_OAUTH_ALLOWED_USERS</code> mới được đăng nhập. Không chia sẻ Client Secret.</p>
             </div>
           )}

@@ -114,6 +114,33 @@ export const deleteAdminUser = async (id) => {
 };
 
 // ==============================
+// TEAMS
+// ==============================
+
+export const getTeams = async () =>
+  request('/admin/teams');
+
+export const getTeamProgress = async () =>
+  request('/admin/team-progress');
+
+export const addTeam = async (data) =>
+  request('/admin/teams', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  });
+
+export const updateTeam = async (id, data) =>
+  request(`/admin/teams/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data)
+  });
+
+export const deleteTeam = async (id) =>
+  request(`/admin/teams/${id}`, {
+    method: 'DELETE'
+  });
+
+// ==============================
 // REPOSITORIES
 // ==============================
 

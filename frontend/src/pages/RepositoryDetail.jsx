@@ -4,8 +4,6 @@ import { ErrorState, Loading } from '../components/PageState.jsx';
 import WorkflowTable from '../components/WorkflowTable.jsx';
 import { getRepository } from '../services/repositoryApi.js';
 import { getRuns, getWorkflows } from '../services/workflowApi.js';
-import RadarHealthChart from '../components/RadarHealthChart.jsx';
-import { getRadarStatistics } from '../services/statisticsApi.js';
 
 export default function RepositoryDetail() {
   const { fullName } = useParams();
@@ -13,26 +11,15 @@ export default function RepositoryDetail() {
   const [workflows, setWorkflows] = useState([]);
   const [runs, setRuns] = useState([]);
   const [error, setError] = useState('');
-  const [radarData, setRadarData] = useState({ axes: [], series: [] });
-  const [loadingRadar, setLoadingRadar] = useState(true);
   async function load() {
     const repo = await getRepository(fullName);
-    const now = new Date();
-    const from = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const [workflowData, runData, radar] = await Promise.all([
+    const [workflowData, runData] = await Promise.all([
       getWorkflows(repo._id),
-      getRuns(`repository=${repo._id}&limit=10`),
-      getRadarStatistics({
-        repoId: repo._id,
-        from: from.toISOString(),
-        to: now.toISOString()
-      })
+      getRuns(`repository=${repo._id}&limit=10`)
     ]);
     setData(repo);
     setWorkflows(workflowData);
     setRuns(runData.items);
-    setRadarData(radar);
-    setLoadingRadar(false);
   }
   useEffect(() => { load().catch((cause) => setError(cause.message)); }, [fullName]);
   if (!data && !error) return <Loading />;
@@ -51,13 +38,6 @@ export default function RepositoryDetail() {
       <span><strong>{data.runCount}</strong> lượt chạy</span>
       <a href={data.htmlUrl} target="_blank" rel="noreferrer">Mở trên GitHub ↗</a>
     </div>
-    <RadarHealthChart
-      axes={radarData.axes}
-      series={radarData.series}
-      loading={loadingRadar}
-      title="Sức khỏe repository"
-      description="So sánh tối đa các workflow trong kho lưu trữ trong 30 ngày."
-    />
     <section className="panel">
       <div className="panel-heading">
         <div>

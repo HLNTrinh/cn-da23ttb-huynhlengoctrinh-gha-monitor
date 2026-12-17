@@ -5,15 +5,11 @@ import WorkflowTable from '../components/WorkflowTable.jsx';
 import { ErrorState, Loading } from '../components/PageState.jsx';
 import { getStatistics } from '../services/statisticsApi.js';
 import { getRuns } from '../services/workflowApi.js';
-import RadarHealthChart from '../components/RadarHealthChart.jsx';
-import { getRadarStatistics } from '../services/statisticsApi.js';
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [runs, setRuns] = useState(null);
   const [error, setError] = useState('');
-  const [radarData, setRadarData] = useState({ axes: [], series: [] });
-  const [loadingRadar, setLoadingRadar] = useState(true);
   useEffect(() => {
     let active = true;
     let timer;
@@ -35,24 +31,6 @@ export default function Dashboard() {
     return () => {
       active = false;
       window.clearTimeout(timer);
-    };
-  }, []);
-  useEffect(() => {
-    let active = true;
-    const now = new Date();
-    const from = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    getRadarStatistics({ from: from.toISOString(), to: now.toISOString() })
-      .then((result) => {
-        if (active) setRadarData(result);
-      })
-      .catch(() => {
-        if (active) setRadarData({ axes: [], series: [] });
-      })
-      .finally(() => {
-        if (active) setLoadingRadar(false);
-      });
-    return () => {
-      active = false;
     };
   }, []);
   if (error) return <ErrorState message={error} />;
@@ -113,13 +91,6 @@ export default function Dashboard() {
 </section>
 
     
-    <RadarHealthChart
-      axes={radarData.axes}
-      series={radarData.series}
-      loading={loadingRadar}
-      title="Sức khỏe tổng thể"
-      description="Điểm trung bình của các quy trình trên toàn bộ kho lưu trữ trong 30 ngày."
-    />
     <section className="dashboard-charts" aria-label="Biểu đồ thống kê quy trình">
       <div className="panel chart-panel"><div className="panel-heading"><div><h2>Mật độ quy trình theo ngày</h2><p className="muted">Số lần chạy mỗi ngày trong 90 ngày qua</p></div></div>
         {data.daily.length ? <div className="bar-chart">{data.daily.map((day) => <div className="bar-column" key={day._id} title={`${day._id}: ${day.total} lần chạy`}><span className="bar-value">{day.total}</span><div className="bar" style={{ height: `${Math.max(4, (day.total / maxDailyRuns) * 100)}%` }} /><small>{day._id.slice(5)}</small></div>)}</div> : <div className="empty-state">Chưa có dữ liệu quy trình trong 90 ngày qua.</div>}

@@ -1,8 +1,10 @@
 import AdminUser from '../models/AdminUser.js';
+import Team from '../models/Team.js';
 import AlertRule from '../models/AlertRule.js';
 import AuditLog from '../models/AuditLog.js';
 import Notification from '../models/Notification.js';
 import Repository from '../models/Repository.js';
+import Commit from '../models/Commit.js';
 import { recordAudit } from '../services/adminService.js';
 import { syncAll } from '../services/githubService.js';
 import { asyncHandler, sendSuccess } from '../utils/response.js';
@@ -255,6 +257,108 @@ export const deleteAdminUser = asyncHandler(async (req, res) => {
   await user.deleteOne();
   await recordAudit(req, 'admin.user.deleted', user.githubLogin);
   sendSuccess(res, { deleted: true });
+});
+
+export const listTeams = asyncHandler(async (req, res) => {
+  const [teams, users] = await Promise.all([
+    Team.find().populate('members', 'githubLogin name avatarUrl role active').sort({ name: 1 }).lean(),
+    AdminUser.find({ active: true }).sort({ githubLogin: 1 }).select('_id githubLogin name avatarUrl role active').lean()
+  ]);
+  sendSuccess(res, { teams, users });
+});
+
+export const createTeam = asyncHandler(async (req, res) => {
+  const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+  if (!name) return res.status(400).json({ success: false, message: 'Team name is required' });
+  const memberIds = Array.isArray(req.body.memberIds) ? [...new Set(req.body.memberIds)] : [];
+  const members = await AdminUser.find({ _id: { $in: memberIds }, active: true }).select('_id');
+  try {
+    const team = await Team.create({
+      name,
+      description: typeof req.body.description === 'string' ? req.body.description.trim() : '',
+      members: members.map((member) => member._id)
+    });
+    await recordAudit(req, 'admin.team.created', name, { memberCount: members.length });
+    sendSuccess(res, team, 201);
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ success: false, message: 'Team name already exists' });
+    throw error;
+  }
+});
+
+export const updateTeam = asyncHandler(async (req, res) => {
+  const team = await Team.findById(req.params.id);
+  if (!team) return res.status(404).json({ success: false, message: 'Team not found' });
+  if (typeof req.body.name === 'string' && req.body.name.trim()) team.name = req.body.name.trim();
+  if (typeof req.body.description === 'string') team.description = req.body.description.trim();
+  if (Array.isArray(req.body.memberIds)) {
+    const memberIds = [...new Set(req.body.memberIds)];
+    const members = await AdminUser.find({ _id: { $in: memberIds }, active: true }).select('_id');
+    team.members = members.map((member) => member._id);
+  }
+  await team.save();
+  await recordAudit(req, 'admin.team.updated', team.name, { memberCount: team.members.length });
+  sendSuccess(res, team);
+});
+
+export const deleteTeam = asyncHandler(async (req, res) => {
+  const team = await Team.findById(req.params.id);
+  if (!team) return res.status(404).json({ success: false, message: 'Team not found' });
+  await team.deleteOne();
+  await recordAudit(req, 'admin.team.deleted', team.name);
+  sendSuccess(res, { deleted: true });
+});
+
+export const getTeamProgress = asyncHandler(async (req, res) => {
+  const teams = await Team.find().populate('members', 'githubLogin name avatarUrl role active').sort({ name: 1 }).lean();
+  const from = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  const result = await Promise.all(teams.map(async (team) => {
+    const members = team.members.filter((member) => member.active !== false);
+    const logins = members.map((member) => member.githubLogin).filter(Boolean);
+    const loginRegexes = logins.map((login) => new RegExp(`^${login.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
+
+    const commitItems = loginRegexes.length
+      ? await Commit.find({
+          committedAt: { $gte: from },
+          author: { $in: loginRegexes }
+        }).select('author repository committedAt').lean()
+      : [];
+
+    const memberStats = members.map((member) => {
+      const commits = commitItems.filter((commit) =>
+        String(commit.author).toLowerCase() === member.githubLogin.toLowerCase()
+      );
+      const repositories = new Set(commits.map((commit) => String(commit.repository)));
+      const latestCommit = commits.reduce((latest, commit) => {
+        const value = commit.committedAt ? new Date(commit.committedAt).getTime() : 0;
+        return value > latest ? value : latest;
+      }, 0);
+      return {
+        _id: member._id,
+        githubLogin: member.githubLogin,
+        name: member.name,
+        avatarUrl: member.avatarUrl,
+        commits30d: commits.length,
+        repositories30d: repositories.size,
+        lastCommitAt: latestCommit ? new Date(latestCommit) : null
+      };
+    });
+
+    const totalCommits = memberStats.reduce((sum, member) => sum + member.commits30d, 0);
+    const repositoryIds = new Set(commitItems.map((commit) => String(commit.repository)));
+    return {
+      _id: team._id,
+      name: team.name,
+      description: team.description,
+      memberCount: members.length,
+      commits30d: totalCommits,
+      repositories30d: repositoryIds.size,
+      members: memberStats
+    };
+  }));
+
+  sendSuccess(res, { from, periodDays: 30, teams: result });
 });
 
 export const listAlertRules = asyncHandler(async (req, res) => {

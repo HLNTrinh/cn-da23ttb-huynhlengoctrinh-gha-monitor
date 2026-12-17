@@ -2,14 +2,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ErrorState, Loading } from '../components/PageState.jsx';
 import WorkflowTable from '../components/WorkflowTable.jsx';
-import RadarHealthChart from '../components/RadarHealthChart.jsx';
 import { getRepositories } from '../services/repositoryApi.js';
 import {
   downloadStatisticsReport,
-  getStatistics,
-  getRadarStatistics
+  getStatistics
 } from '../services/statisticsApi.js';
-import { getRuns, getWorkflows } from '../services/workflowApi.js';
+import { getRuns } from '../services/workflowApi.js';
 
 function formatDuration(milliseconds) {
   if (milliseconds == null) return '0 phút';
@@ -174,12 +172,6 @@ export default function Statistics() {
   const [repositories, setRepositories] = useState([]);
   const [selectedRepository, setSelectedRepository] = useState('');
   const [stats, setStats] = useState(null);
-  const [workflows, setWorkflows] = useState([]);
-  const [selectedWorkflows, setSelectedWorkflows] = useState([]);
-  const [selectedBranch, setSelectedBranch] = useState('');
-  const [radarRange, setRadarRange] = useState('30');
-  const [radarData, setRadarData] = useState({ axes: [], series: [] });
-  const [loadingRadar, setLoadingRadar] = useState(true);
 
   const [loadingRepositories, setLoadingRepositories] = useState(true);
   const [loadingStats, setLoadingStats] = useState(true);
@@ -214,50 +206,6 @@ export default function Statistics() {
       active = false;
     };
   }, []);
-
-  useEffect(() => {
-    let active = true;
-    getWorkflows(selectedRepository)
-      .then((items) => {
-        if (active) {
-          setWorkflows(Array.isArray(items) ? items : []);
-          setSelectedWorkflows([]);
-        }
-      })
-      .catch(() => {
-        if (active) setWorkflows([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [selectedRepository]);
-
-  useEffect(() => {
-    let active = true;
-    async function loadRadar() {
-      setLoadingRadar(true);
-      try {
-        const now = new Date();
-        const from = new Date(now.getTime() - Number(radarRange) * 24 * 60 * 60 * 1000);
-        const result = await getRadarStatistics({
-          repoId: selectedRepository,
-          workflowIds: selectedWorkflows.join(','),
-          branch: selectedBranch,
-          from: from.toISOString(),
-          to: now.toISOString()
-        });
-        if (active) setRadarData(result);
-      } catch (cause) {
-        if (active) setRadarData({ axes: [], series: [], error: cause.message });
-      } finally {
-        if (active) setLoadingRadar(false);
-      }
-    }
-    loadRadar();
-    return () => {
-      active = false;
-    };
-  }, [selectedRepository, selectedWorkflows, selectedBranch, radarRange]);
 
   // Lấy thống kê tổng hợp hoặc theo repository được chọn
   useEffect(() => {
@@ -443,57 +391,6 @@ export default function Statistics() {
           </span>
         </div>
       </section>
-
-      <section className="radar-filter-panel" aria-label="Bộ lọc sức khỏe quy trình">
-        <label>
-          Nhánh
-          <select value={selectedBranch} onChange={(event) => setSelectedBranch(event.target.value)}>
-            <option value="">Tất cả nhánh</option>
-            <option value="main">main</option>
-          </select>
-        </label>
-        <label>
-          Khoảng thời gian
-          <select value={radarRange} onChange={(event) => setRadarRange(event.target.value)}>
-            <option value="7">7 ngày</option>
-            <option value="30">30 ngày</option>
-            <option value="90">90 ngày</option>
-          </select>
-        </label>
-        {workflows.length > 0 && (
-          <div className="radar-workflow-filter">
-            <span>Workflow tối đa 4</span>
-            <div>
-              {workflows.slice(0, 12).map((workflow) => {
-                const workflowId = workflow._id;
-                const selected = selectedWorkflows.includes(workflowId);
-                return (
-                  <button
-                    type="button"
-                    key={workflowId}
-                    className={selected ? 'selected' : ''}
-                    onClick={() => setSelectedWorkflows((current) => {
-                      if (current.includes(workflowId)) return current.filter((id) => id !== workflowId);
-                      if (current.length >= 4) return current;
-                      return [...current, workflowId];
-                    })}
-                  >
-                    {workflow.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </section>
-
-      <RadarHealthChart
-        axes={radarData.axes}
-        series={radarData.series}
-        loading={loadingRadar}
-        title="So sánh quy trình"
-        description=""
-      />
 
       {loadingStats ? (
         <Loading />
