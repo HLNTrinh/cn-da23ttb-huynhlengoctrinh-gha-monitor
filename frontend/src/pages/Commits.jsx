@@ -232,12 +232,53 @@ export default function Commits() {
 
   return (
     <>
-      <section className="page-intro commit-page-intro">
-        <p className="muted">Lịch sử commit và kết quả workflow liên kết từ các kho lưu trữ đã kết nối.</p>
-        <button type="button" className="button primary" onClick={handleExport} disabled={exporting}>
-          {exporting ? 'Đang xuất…' : 'Xuất CSV'}
-        </button>
-      </section>
+      <div className="commit-filter-bar">
+        <div className="filter-group filter-search">
+          <label htmlFor="commit-search">Tìm kiếm</label>
+          <input id="commit-search" className="select" type="search" placeholder="Kho lưu trữ, nội dung, tác giả hoặc SHA…" value={searchFilter} onChange={(event) => setSearchFilter(event.target.value)} />
+        </div>
+        <div className="filter-group">
+          <label htmlFor="commit-repository">Kho lưu trữ</label>
+          <select id="commit-repository" className="select" value={selectedRepository} onChange={(event) => setSelectedRepository(event.target.value)}>
+            <option value="">Tất cả kho lưu trữ</option>
+            {repositories.map((repo) => <option key={repo._id} value={repo.fullName}>{repo.fullName}</option>)}
+          </select>
+        </div>
+        <div className="filter-group">
+          <label htmlFor="commit-author">Tác giả</label>
+          <select id="commit-author" className="select" value={selectedAuthor} onChange={(event) => setSelectedAuthor(event.target.value)}>
+            <option value="">Tất cả tác giả</option>
+            {authors.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+          </select>
+        </div>
+        <div className="filter-group">
+          <label htmlFor="commit-timerange">Thời gian</label>
+          <select id="commit-timerange" className="select" value={timeRange} onChange={(event) => setTimeRange(event.target.value)}>
+            <option value="all">Toàn bộ thời gian</option>
+            <option value="7d">7 ngày</option><option value="30d">30 ngày</option><option value="90d">90 ngày</option><option value="180d">6 tháng</option><option value="custom">Tùy chỉnh</option>
+          </select>
+        </div>
+        {timeRange === 'custom' && (
+          <>
+            <div className="filter-group"><label htmlFor="commit-from">Từ ngày</label><input id="commit-from" className="select" type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} /></div>
+            <div className="filter-group"><label htmlFor="commit-to">Đến ngày</label><input id="commit-to" className="select" type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} /></div>
+          </>
+        )}
+        <div className="filter-group">
+          <label htmlFor="commit-branch">Nhánh</label>
+          <select id="commit-branch" className="select" value={selectedBranch} onChange={(event) => setSelectedBranch(event.target.value)}>
+            <option value="">Tất cả nhánh</option>
+            {branchOptions.map((branch) => <option key={branch} value={branch}>{branch}</option>)}
+          </select>
+        </div>
+        <div className="filter-group">
+          <label htmlFor="commit-ci">Kết quả workflow</label>
+          <select id="commit-ci" className="select" value={ciResult} onChange={(event) => { setCiResult(event.target.value); setUnlinkedOnly(false); }}>
+            <option value="">Tất cả kết quả</option><option value="success">Thành công</option><option value="failure">Thất bại</option><option value="in_progress">Đang chạy</option>
+          </select>
+        </div>
+        <label className="commit-unlinked-filter"><input type="checkbox" checked={unlinkedOnly} onChange={(event) => { setUnlinkedOnly(event.target.checked); if (event.target.checked) setCiResult(''); }} />Chỉ commit chưa có lượt chạy</label>
+      </div>
 
       <section className="commit-kpi-grid" aria-label="Thống kê commit">
         <CommitKpi label="Tổng lượt commit" value={currentSummary?.total ?? total} detail="Trong bộ lọc hiện tại" points={sparkline} />
@@ -264,54 +305,6 @@ export default function Commits() {
             <p className="muted">{selectedRepository || 'Tất cả kho lưu trữ'} · {total.toLocaleString('vi-VN')} lượt commit</p>
           </div>
           <button type="button" className="button secondary" onClick={handleExport} disabled={exporting}>{exporting ? 'Đang xuất…' : 'Xuất CSV'}</button>
-        </div>
-
-        <div className="commit-filter-bar">
-          <div className="filter-group">
-            <label htmlFor="commit-repository">Kho lưu trữ</label>
-            <select id="commit-repository" className="select" value={selectedRepository} onChange={(event) => setSelectedRepository(event.target.value)}>
-              <option value="">Tất cả kho lưu trữ</option>
-              {repositories.map((repo) => <option key={repo._id} value={repo.fullName}>{repo.fullName}</option>)}
-            </select>
-          </div>
-          <div className="filter-group">
-            <label htmlFor="commit-timerange">Thời gian</label>
-            <select id="commit-timerange" className="select" value={timeRange} onChange={(event) => setTimeRange(event.target.value)}>
-              <option value="all">Toàn bộ thời gian</option>
-              <option value="7d">7 ngày</option><option value="30d">30 ngày</option><option value="90d">90 ngày</option><option value="180d">6 tháng</option><option value="custom">Tùy chỉnh</option>
-            </select>
-          </div>
-          {timeRange === 'custom' && (
-            <>
-              <div className="filter-group"><label htmlFor="commit-from">Từ ngày</label><input id="commit-from" className="select" type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} /></div>
-              <div className="filter-group"><label htmlFor="commit-to">Đến ngày</label><input id="commit-to" className="select" type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} /></div>
-            </>
-          )}
-          <div className="filter-group">
-            <label htmlFor="commit-author">Tác giả</label>
-            <select id="commit-author" className="select" value={selectedAuthor} onChange={(event) => setSelectedAuthor(event.target.value)}>
-              <option value="">Tất cả tác giả</option>
-              {authors.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
-            </select>
-          </div>
-          <div className="filter-group">
-            <label htmlFor="commit-branch">Nhánh</label>
-            <select id="commit-branch" className="select" value={selectedBranch} onChange={(event) => setSelectedBranch(event.target.value)}>
-              <option value="">Tất cả nhánh</option>
-              {branchOptions.map((branch) => <option key={branch} value={branch}>{branch}</option>)}
-            </select>
-          </div>
-          <div className="filter-group">
-            <label htmlFor="commit-ci">Kết quả workflow</label>
-            <select id="commit-ci" className="select" value={ciResult} onChange={(event) => { setCiResult(event.target.value); setUnlinkedOnly(false); }}>
-              <option value="">Tất cả kết quả</option><option value="success">Thành công</option><option value="failure">Thất bại</option><option value="in_progress">Đang chạy</option>
-            </select>
-          </div>
-          <label className="commit-unlinked-filter"><input type="checkbox" checked={unlinkedOnly} onChange={(event) => { setUnlinkedOnly(event.target.checked); if (event.target.checked) setCiResult(''); }} />Chỉ commit chưa có lượt chạy</label>
-          <div className="filter-group filter-search">
-            <label htmlFor="commit-search">Tìm kiếm</label>
-            <input id="commit-search" className="select" type="search" placeholder="Nội dung, tác giả hoặc SHA…" value={searchFilter} onChange={(event) => setSearchFilter(event.target.value)} />
-          </div>
         </div>
 
         {(error || refreshError) && <ErrorState message={error || refreshError} />}

@@ -312,61 +312,6 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, .14);
 }
 
-.admin-shell .admin-welcome-banner {
-  margin-bottom: 20px;
-  padding: 28px 32px;
-  border: 0;
-  border-radius: 18px;
-  background:
-    linear-gradient(rgba(15, 23, 42, .5), rgba(15, 23, 42, .5)),
-    linear-gradient(135deg, #2563EB, #38BDF8);
-  box-shadow: 0 8px 24px rgba(37, 99, 235, .14);
-  color: #fff;
-}
-
-.admin-shell .admin-welcome-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 3px;
-  color: rgba(255, 255, 255, .92);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.1px;
-}
-
-.admin-shell .admin-welcome-banner h2 {
-  margin: 4px 0 0;
-  color: #fff;
-  font-size: 28px;
-  font-weight: 750;
-  letter-spacing: -.5px;
-  line-height: 1.25;
-}
-
-.admin-shell .admin-welcome-banner p {
-  margin: 8px 0 0;
-  color: rgba(255, 255, 255, .92);
-  font-size: 14px;
-}
-
-.admin-shell .admin-welcome-status {
-  flex-shrink: 0;
-  padding: 9px 13px;
-  border: 1px solid rgba(255, 255, 255, .35);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .2);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.admin-shell .admin-welcome-status i {
-  background: #fff;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, .18);
-}
-
 .admin-shell .admin-metrics-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -579,101 +524,6 @@
   background: linear-gradient(90deg, #F0F4FA 25%, #FAFCFF 50%, #F0F4FA 75%);
   background-size: 220% 100%;
   animation: admin-skeleton 1.4s ease infinite;
-}
-
-.admin-shell .admin-donut-layout {
-  display: grid;
-  min-height: 300px;
-  grid-template-columns: minmax(190px, .9fr) minmax(180px, 1.1fr);
-  align-items: center;
-  gap: 18px;
-  padding: 12px 20px;
-}
-
-.admin-shell .admin-donut-visual {
-  position: relative;
-  width: 100%;
-  max-width: 290px;
-  height: 270px;
-  margin: 0 auto;
-}
-
-.admin-shell .admin-donut-empty-ring {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 210px;
-  height: 210px;
-  border: 30px solid var(--neutral);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.admin-shell .admin-donut-center {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  width: 110px;
-  gap: 2px;
-  place-items: center;
-  padding: 4px;
-  color: var(--text-muted);
-  pointer-events: none;
-  text-align: center;
-  transform: translate(-50%, -50%);
-}
-
-.admin-shell .admin-donut-center strong {
-  color: var(--text);
-  font-size: 26px;
-  font-weight: 750;
-  line-height: 1.15;
-}
-
-.admin-shell .admin-donut-center span {
-  color: var(--text-muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.admin-shell .admin-donut-legend {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-shell .admin-donut-legend li {
-  display: grid;
-  grid-template-columns: 11px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 8px;
-  color: var(--text);
-  font-size: 12px;
-}
-
-.admin-shell .admin-donut-legend li.is-zero {
-  color: var(--text-muted);
-}
-
-.admin-shell .admin-donut-legend .swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.admin-shell .admin-donut-legend strong {
-  min-width: 18px;
-  color: inherit;
-  text-align: right;
-}
-
-.admin-shell .admin-donut-legend small {
-  min-width: 34px;
-  color: var(--text-muted);
-  text-align: right;
 }
 
 .admin-shell .admin-quick-links-grid {
@@ -1159,23 +1009,6 @@
   .admin-shell .admin-stat-card {
     height: 158px;
     min-height: 158px;
-  }
-
-  .admin-shell .admin-welcome-banner {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 16px;
-    padding: 24px;
-  }
-
-  .admin-shell .admin-donut-layout {
-    grid-template-columns: 1fr;
-    gap: 4px;
-    padding: 8px 18px 18px;
-  }
-
-  .admin-shell .admin-donut-visual {
-    height: 240px;
   }
 
   .admin-shell .admin-quick-links-grid {

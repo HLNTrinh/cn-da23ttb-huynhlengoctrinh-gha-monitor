@@ -2,10 +2,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Legend,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -140,68 +137,6 @@ export function AdminLineChart({
           </ResponsiveContainer>
         </div>
       )}
-    </ChartCard>
-  );
-}
-
-function roleColor(item) {
-  if (item.role === 'admin' || item.name === 'Quản trị viên') return colors.primary;
-  if (item.role === 'viewer' || item.name === 'Developer') return colors.accent;
-  return colors.neutral;
-}
-
-export function AdminDonutChart({
-  data = [],
-  loading = false,
-  title = 'Người dùng theo vai trò',
-  description = 'Phân bố tài khoản đang hoạt động.'
-}) {
-  const total = data.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
-
-  return (
-    <ChartCard title={title} description={description} loading={loading}>
-      <div className="admin-donut-layout" role="img" aria-label={`${title}: ${total} người dùng`}>
-        <div className="admin-donut-visual">
-          {total > 0 ? (
-            <ResponsiveContainer width="100%" height={270}>
-              <PieChart>
-                <Pie
-                  data={data}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius="70%"
-                  outerRadius="92%"
-                  paddingAngle={0}
-                  stroke="none"
-                >
-                  {data.map((item) => <Cell key={item.role ?? item.name} fill={roleColor(item)} />)}
-                </Pie>
-                <Tooltip formatter={(value) => [`${value} người dùng`, '']} />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : <div className="admin-donut-empty-ring" aria-hidden="true" />}
-          <div className="admin-donut-center">
-            <strong>{total}</strong>
-            <span>người dùng</span>
-          </div>
-        </div>
-        {data.length ? (
-          <ul className="admin-donut-legend">
-            {data.map((item) => {
-              const value = Number(item.value) || 0;
-              const percentage = total ? Math.round(value / total * 100) : 0;
-              return (
-                <li key={item.role ?? item.name} className={value === 0 ? 'is-zero' : ''}>
-                  <span className="swatch" style={{ background: roleColor(item) }} />
-                  <span>{item.name}</span>
-                  <strong>{value}</strong>
-                  <small>{percentage}%</small>
-                </li>
-              );
-            })}
-          </ul>
-        ) : <ChartEmpty text="Chưa có dữ liệu vai trò." />}
-      </div>
     </ChartCard>
   );
 }

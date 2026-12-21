@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
   getAdminLoginsByDay,
-  getAdminUsersByRole,
   getAdminAlertsByDay,
   getAdminSyncStatus,
   getAdminRecentActivity
 } from '../../../services/adminApi.js';
 import {
   AdminLineChart,
-  AdminDonutChart,
   AdminStackedBarChart,
   AdminHorizontalBarChart
 } from '../../../components/AdminCharts.jsx';
@@ -74,10 +72,9 @@ function HealthSummary({ overview }) {
   );
 }
 
-export default function OverviewSection({ user, overview, onNavigate }) {
+export default function OverviewSection({ overview, onNavigate }) {
   const [loginRange, setLoginRange] = useState('30');
   const [logins, setLogins] = useState([]);
-  const [roles, setRoles] = useState([]);
   const [alertsByDay, setAlertsByDay] = useState([]);
   const [syncStatus, setSyncStatus] = useState([]);
   const [activity, setActivity] = useState([]);
@@ -89,14 +86,12 @@ export default function OverviewSection({ user, overview, onNavigate }) {
     async function load() {
       setLoading(true);
       try {
-        const [roleData, alertData, syncData, activityData] = await Promise.all([
-          getAdminUsersByRole(),
+        const [alertData, syncData, activityData] = await Promise.all([
           getAdminAlertsByDay(loginRange),
           getAdminSyncStatus(),
           getAdminRecentActivity(8)
         ]);
         if (!active) return;
-        setRoles(roleData);
         setAlertsByDay(alertData);
         setSyncStatus(syncData);
         setActivity(activityData);
@@ -126,14 +121,6 @@ export default function OverviewSection({ user, overview, onNavigate }) {
 
   return (
     <>
-      <section className="admin-welcome-banner">
-        <div>
-          <span className="admin-welcome-eyebrow">GITHUB ACTIONS MONITOR</span>
-          <h2>Chào mừng trở lại</h2>
-          <p>{user?.email || user?.login || 'Quản trị viên'} · Quản lý hệ thống CI/CD tập trung</p>
-        </div>
-      </section>
-
       <section className="admin-metrics-grid" aria-label="Chỉ số tổng quan">
         <StatCard
           icon="database"
@@ -179,7 +166,6 @@ export default function OverviewSection({ user, overview, onNavigate }) {
           range={loginRange}
           onRangeChange={setLoginRange}
         />
-        <AdminDonutChart data={roles} loading={loading} />
         <AdminStackedBarChart data={alertsByDay} loading={loading} />
         <AdminHorizontalBarChart data={syncStatus} loading={loading} />
       </section>

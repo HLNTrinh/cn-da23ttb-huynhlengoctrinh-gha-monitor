@@ -28,8 +28,15 @@ async function buildCommitMatch(query) {
   if (query.author) match.author = query.author;
   if (query.branch) match.branch = query.branch;
   if (query.search) {
-    const expression = { $regex: escapeRegex(String(query.search).slice(0, 100)), $options: 'i' };
-    match.$or = [{ message: expression }, { author: expression }, { sha: expression }];
+    const search = escapeRegex(String(query.search).slice(0, 100));
+    const expression = { $regex: search, $options: 'i' };
+    const repositories = await Repository.find({ fullName: expression }).select('_id').lean();
+    match.$or = [
+      { message: expression },
+      { author: expression },
+      { sha: expression },
+      { repository: { $in: repositories.map((repository) => repository._id) } }
+    ];
   }
   return match;
 }

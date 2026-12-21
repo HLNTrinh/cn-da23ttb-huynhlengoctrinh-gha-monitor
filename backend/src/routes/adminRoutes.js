@@ -15,15 +15,6 @@ import {
   syncAllRepositories,
   listManagedRepositories,
   updateManagedRepository,
-  listAdminUsers,
-  createAdminUser,
-  updateAdminUser,
-  deleteAdminUser,
-  listTeams,
-  createTeam,
-  updateTeam,
-  deleteTeam,
-  getTeamProgress,
   listAlertRules,
   createAlertRule,
   updateAlertRule,
@@ -51,19 +42,6 @@ router.get('/sync-status', getAdminSyncStatus);
 router.get('/health-radar', getAdminHealthRadar);
 router.get('/recent-activity', getAdminRecentActivity);
 router.post('/sync-all', syncAllRepositories);
-
-// Quản lý team
-router.get('/teams', listTeams);
-router.post('/teams', createTeam);
-router.patch('/teams/:id', updateTeam);
-router.delete('/teams/:id', deleteTeam);
-router.get('/team-progress', getTeamProgress);
-
-// Quản lý tài khoản GitHub
-router.get('/users', listAdminUsers);
-router.post('/users', createAdminUser);
-router.patch('/users/:id', updateAdminUser);
-router.delete('/users/:id', deleteAdminUser);
 
 // Quản lý repository
 router.get('/repositories', listManagedRepositories);

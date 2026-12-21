@@ -11,7 +11,6 @@ import AlertsSection from './admin/sections/AlertsSection.jsx';
 import RepositoriesSection from './admin/sections/RepositoriesSection.jsx';
 import ActivitySection from './admin/sections/ActivitySection.jsx';
 import SettingsSection from './admin/sections/SettingsSection.jsx';
-import TeamsSection from './admin/sections/TeamsSection.jsx';
 
 export default function Admin({ user, activeSection, onNavigate }) {
   const [overview, setOverview] = useState(null);
@@ -142,7 +141,6 @@ export default function Admin({ user, activeSection, onNavigate }) {
 
       {activeSection === 'overview' && (
         <OverviewSection
-          user={user}
           overview={overview}
           onNavigate={onNavigate}
         />
@@ -160,7 +158,6 @@ export default function Admin({ user, activeSection, onNavigate }) {
       {activeSection === 'repositories' && (
         <RepositoriesSection repositories={repositories} busy={busy} perform={perform} />
       )}
-      {activeSection === 'teams' && <TeamsSection busy={busy} perform={perform} />}
       {activeSection === 'activity' && <ActivitySection />}
       {activeSection === 'settings' && <SettingsSection user={user} />}
     </div>
