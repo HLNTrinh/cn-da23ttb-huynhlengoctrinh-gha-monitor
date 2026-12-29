@@ -1,5 +1,21 @@
-# GitHub Actions Monitoring
+# Đề tài: XÂY DỰNG HỆ THỐNG GIÁM SÁT VÀ THỐNG KÊ QUY TRÌNH GITHUB ACTIONS
 
+## 👤 Thông tin sinh viên
+
+- **Họ tên:** Huỳnh Lê Ngọc Trinh
+- **Mã lớp:** DA23TTB
+- **Mssv:** 110123058
+- **Email:** sun478617@gmail.com
+- **SĐT:** 0347293114
+
+## 🧾 Thông tin đồ án
+
+- **Tên đề tài:** XÂY DỰNG HỆ THỐNG GIÁM SÁT VÀ THỐNG KÊ QUY TRÌNH GITHUB ACTIONS
+- **Giảng viên hướng dẫn:** Phạm Minh Đương
+- **Email của giảng viên:** duongminh@tvu.edu.vn
+- **Công nghệ sử dụng:** HTML, CSS, JavaScript, ReactJS
+- **Thời gian thực hiện:** Từ 19/10/2026 đến ngày 31/12/2026
+- 
 Dashboard theo dõi repository, workflow, workflow run, job và step của GitHub Actions. Backend Express lưu dữ liệu trong MongoDB; frontend React hiển thị thống kê và trạng thái CI/CD.
 
 ## Tính năng
